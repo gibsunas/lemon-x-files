@@ -217,7 +217,9 @@ function XcelEvaluate(c: XcelFailureClass) -> XcelSyncDecision {
 test "an OTP challenge pages and refuses the next boundary" {
   let d = XcelEvaluate(XcelFailureClass.IDP_OTP_REQUIRED);
   assert.equal(d.page, true)
-  assert.equal(d.rung, 2)
+  // The vendored lattice's first-fit puts distance 20 on Read-Only (rung 1);
+  // solaredge.baml's signed-out test asserts the same rung.
+  assert.equal(d.rung, 1)
 }
 
 test "a rate limit does not page" {
