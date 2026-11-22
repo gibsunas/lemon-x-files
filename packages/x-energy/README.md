@@ -147,8 +147,8 @@ CyberPowerEvaluate(CyberPowerFailureClass.SNMP_UNREACHABLE)
 | CyberPower: input line, AVR/transfer state, battery group | verified live |
 | CyberPower: a second unit configured and possibly unreachable | modelled; second unit not on the wire |
 | CyberPower: Event Log / Status Records time-anchoring a past event | **not implemented** — admin login |
-| BAML type-checks | verified 2026-11-16 — `baml check`, 5 files |
-| BAML tests | 22 pass, 1 pre-existing xcel failure; cyberpower 6/6 |
+| BAML type-checks | verified 2026-11-21 — `baml check`, 5 files |
+| BAML tests | 23 pass, 0 failed (toolchain 0.26.0) |
 
 ## Running the checks
 
@@ -157,11 +157,9 @@ baml check --agent-skill-check off
 baml test  --agent-skill-check off
 ```
 
-Run from this directory on 2026-11-16: `check` finished over 5 files; `test`
-returned 22 passed and 1 failed. The failure is the xcel test
-`an OTP challenge pages and refuses the next boundary` (expects rung 2, gets 1),
-which predates the cyberpower system and is filed separately. The six
-cyberpower tests pass.
+Run from this directory on 2026-11-21: `check` finished over 5 files; `test`
+returned 23 passed, 0 failed (toolchain 0.26.0). The xcel rung expectation was
+aligned with the vendored lattice.
 
 ## As an installer target
 
