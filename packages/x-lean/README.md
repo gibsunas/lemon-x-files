@@ -89,14 +89,17 @@ not a second Lake.
   "olean_sha256": "…",
   "olean_path": "/…/work/…/FortyTwoI/Basic.olean",
   "node": "edge-1",
-  "speculative": false
+  "speculative": false,
+  "hypothetical": false
 }
 ```
 
 A witness is the artifact plus its claim. `lean.compile` verifies every declared
 import hash before it invokes Lean; a mismatch is a refusal, not a warning. It
 writes its sandbox under the node's `--work` root and materialises the declared
-import closure into `--store`; it never writes the caller's checkout.
+import closure into `--store`; it never writes the caller's checkout. A witness
+with `hypothetical: true` was compiled against a shim; it is planning evidence,
+not an acceptance, until the shim is discharged.
 
 ### Platform is part of the claim
 
@@ -654,6 +657,59 @@ the **target closure** over `built_on`, with a claim mapped back to the target
 that resolved it. Evidence:
 [`evidence/merged-peer-targets.json`](evidence/merged-peer-targets.json).
 
+### Index ahead, shard the tree, shim the boundary
+
+A full Lean build needs an `.olean` for every import, but planning does not.
+`lean.index` reads modules as **le.stalk pointers**: `module`, source hash and
+imports at one snapshot, with no artifact bytes. A pointer is `virtual` until an
+artifact is supplied; it is `shim` when it names an interface that dependents may
+use hypothetically, and `witnessed` when it carries a real olean hash. This is
+the cheap pass that can run while the tree is still being fetched.
+
+`lean.shard` splits those pointers across nodes. An import that crosses a shard
+boundary becomes a **virtual boundary pointer**; its dependent module is
+`blocked` until the boundary olean is filled. A boundary that names a shim makes
+its dependents `hypothetical` rather than blocked, and a witnessed boundary is a
+copy the node can fill. An import the index does not contain is also a boundary,
+unless the caller declares it external (Mathlib, core). The rest of the shard is
+`ready`. This is what "wider stalks" means in practice: each node owns a subtree,
+and the cut edges are named instead of assumed present.
+
+`lean.shim` goes one step further: it compiles an interface source made of
+`axiom`/`opaque` declarations into a real olean. A dependent can compile against
+that olean before the parent proof exists. The shim is not a proof; the
+dependent is `hypothetical` until the real module discharges the shim.
+
+`lean.fanout` is the scheduler plan over that distinction:
+
+```json
+{"real_ready": ["root"],
+ "hypothetical": ["dependent", "grandchild"],
+ "blocked": [],
+ "discharge_order": ["root"],
+ "shims": ["root"]}
+```
+
+A module is `real_ready` when every internal import is real, `hypothetical` when
+a shim is in its closure, and `blocked` when an import is neither. Imports
+declared in `external` (Mathlib, core) are assumed available; any other unindexed
+import blocks the module. Discharge a shim by proving the real module and calling
+`fanout` again with it in `real`; the dependents can then be rechecked or rebuilt.
+
+The honest limit: a shim lets Lean typecheck a dependent against an interface,
+not against the truth of the parent. The interface must be supplied (axioms,
+opaque definitions or declarations); it is not derived from a missing proof. A
+hypothetical witness is planning evidence until the shim is discharged, and a
+theorem claim must never be made from a shim alone.
+
+Measured 2026-12-11 on a four-module chain: index `A → B → C → D` produced four
+virtual pointers and three `composes` edges; sharding A, B to node 0 and C, D to
+node 1 left A, B ready and C, D blocked on the B boundary. A shim for `FanoutH`
+compiled, `FanoutG` built against it and was marked hypothetical, and the fan-out
+plan put `FanoutG` and `FanoutK` in the hypothetical set with discharge order
+`[FanoutH]`; the whole demo took 1.3 s. Evidence:
+[`evidence/virtual-index-shim.json`](evidence/virtual-index-shim.json).
+
 ### Running backwards with hypotheticals
 
 `lean.backwards` starts from a goal, inserts the lemmas it assumes as
@@ -866,6 +922,10 @@ Three more of le.stalk's rules are enforced, not decorated:
 | `lean.adopt` | turn an already-built artifact into a witness for a known run |
 | `lean.target` | the paradoxical address a claim has before its proof sha/build tuple exists |
 | `lean.targets` | package unresolved targets as a collection a peer can collect and build |
+| `lean.index` | index modules as le.stalk pointers (module, source hash, imports) without the oleans; a pointer is virtual until an artifact is supplied |
+| `lean.shard` | split an index across nodes; a cross-shard import is a virtual boundary pointer and blocks its dependents |
+| `lean.shim` | compile an interface shim (`axiom`/`opaque`) for a module not yet proved; dependents can compile against it, hypothetically |
+| `lean.fanout` | plan with real modules and shims: real-ready, hypothetical, blocked, and the shim discharge order |
 | `lean.merge` | union peer target collections, dedupe by address, record duplicates |
 | `lean.schedule` | release targets whose `built_on` are resolved; block the rest by name |
 | `lean.backwards` | start from a goal, insert hypotheticals, and return reverse/forward orders |
@@ -1022,6 +1082,8 @@ default and the safe default.
 | the SQLite ledger records witnesses and mirror groups idempotently | verified in `tests/test_mirror_store.py` |
 | a slow node can mark a faster foreign node as a farm candidate | verified in `tests/test_server.py` (the plan, not a cross-machine run) |
 | a foreign artifact is refused by `lean.link` unless `allow_foreign` | verified in `tests/test_server.py` |
+| `lean.index` makes virtual pointers and `lean.shard` turns a cut edge into a boundary pointer | verified 2026-12-11, `lean-index:f07244f6…`, C/D blocked on B |
+| a shim compiles, a dependent builds against it, and `lean.fanout` keeps it hypothetical | verified 2026-12-11, `FanoutG` `133a4f53…`, complete false until discharge |
 | a cluster build across several machines | **not verified** — this package is the node half |
 | native `.c`/`.o` artifacts and `native_decide` | **not covered** — olean linking only |
 | whether an olean is portable across a specific OS/CPU pair | **not assumed** — foreign artifacts are grafts, not native outputs |

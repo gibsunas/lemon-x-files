@@ -63,7 +63,7 @@ class PureTest(unittest.TestCase):
         self.assertEqual(
             set(names),
             {"lean.status", "lean.plan", "lean.compile", "lean.link",
-             "lean.reassemble", "lean.speculate", "lean.adopt", "lean.target", "lean.targets", "lean.merge", "lean.schedule", "lean.backwards", "lean.resume", "lean.claim",
+             "lean.reassemble", "lean.speculate", "lean.adopt", "lean.target", "lean.targets", "lean.index", "lean.shard", "lean.shim", "lean.fanout", "lean.merge", "lean.schedule", "lean.backwards", "lean.resume", "lean.claim",
              "lean.sections", "lean.batch"},
         )
 
@@ -157,6 +157,89 @@ class PureTest(unittest.TestCase):
         self.assertNotEqual(new["address"], g["address"])
         self.assertEqual(new["built_on"], ["lean-claim:h"])
         self.assertEqual(resumed["retargeted"][0]["from"], g["address"])
+
+    def test_index_makes_virtual_pointers_and_shard_boundaries(self):
+        idx = server.index({"modules": [
+            {"module": "A", "imports": []},
+            {"module": "B", "imports": ["A"]},
+            {"module": "C", "imports": ["B"]},
+            {"module": "D", "imports": ["C"]},
+        ]})
+        self.assertEqual(len(idx["pointers"]), 4)
+        self.assertTrue(all(p["status"] == "virtual" for p in idx["pointers"]))
+        self.assertEqual(len(idx["edges"]), 3)
+        sh = server.shard({
+            "pointers": idx["pointers"], "nodes": ["s0", "s1"],
+            "assignment": {"A": 0, "B": 0, "C": 1, "D": 1},
+        })
+        self.assertEqual(len(sh["shards"]), 2)
+        self.assertEqual(sh["shards"][0]["ready"], ["A", "B"])
+        self.assertEqual(sh["shards"][0]["blocked"], [])
+        self.assertEqual(sh["shards"][1]["blocked"], ["C", "D"])
+        self.assertTrue(any(b["import"] == "B" for b in sh["shards"][1]["boundary"]))
+        self.assertTrue(all(s["status"] == "virtual" for s in sh["cross_edges"]))
+
+    def test_a_shim_pointer_makes_a_cross_shard_dependent_hypothetical(self):
+        idx = server.index({"modules": [
+            {"module": "S", "status": "shim", "olean_sha256": "a" * 64, "imports": []},
+            {"module": "D", "imports": ["S"]},
+            {"module": "E", "imports": ["D"]},
+        ]})
+        self.assertEqual([p["status"] for p in idx["pointers"]], ["virtual", "virtual", "shim"])
+        self.assertEqual(idx["collection"]["shims"], 1)
+        sh = server.shard({"pointers": idx["pointers"], "nodes": ["s0", "s1"],
+                           "assignment": {"S": 0, "D": 1, "E": 1}})
+        self.assertEqual(sh["shards"][1]["blocked"], [])
+        self.assertEqual(sh["shards"][1]["hypothetical"], ["D", "E"])
+        self.assertEqual(sh["shards"][1]["boundary"][0]["status"], "shim")
+
+    def test_an_unindexed_import_is_a_boundary_not_a_free_external(self):
+        idx = server.index({"modules": [{"module": "A", "imports": ["Mathlib"]}]})
+        blocked = server.shard({"pointers": idx["pointers"], "nodes": ["s0", "s1"],
+                                "assignment": {"A": 0}})
+        self.assertEqual(blocked["shards"][0]["blocked"], ["A"])
+        self.assertEqual(blocked["shards"][0]["boundary"][0]["reason"], "unindexed")
+        free = server.shard({"pointers": idx["pointers"], "nodes": ["s0", "s1"],
+                             "external": ["Mathlib"], "assignment": {"A": 0}})
+        self.assertEqual(free["shards"][0]["ready"], ["A"])
+        self.assertEqual(free["shards"][0]["external"], ["Mathlib"])
+
+    def test_fanout_separates_real_ready_from_hypothetical_and_blocked(self):
+        plan = server.fanout({
+            "modules": ["H", "G", "K"],
+            "edges": [{"module": "G", "imports": ["H"]},
+                      {"module": "K", "imports": ["G"]}],
+            "shims": ["H"],
+        })
+        self.assertTrue(plan["ok"], plan)
+        self.assertEqual(plan["hypothetical"], ["G", "K"])
+        self.assertEqual(plan["real_ready"], [])
+        self.assertEqual(plan["discharge_order"], ["H"])
+        real = server.fanout({
+            "modules": ["H", "G"],
+            "edges": [{"module": "G", "imports": ["H"]}],
+            "real": ["H"],
+        })
+        self.assertEqual(real["real_ready"], ["G"])
+        self.assertEqual(real["hypothetical"], [])
+        missing_external = server.fanout({
+            "modules": ["G"],
+            "edges": [{"module": "G", "imports": ["Mathlib"]}],
+        })
+        self.assertEqual(missing_external["blocked"][0]["missing"], ["Mathlib"])
+        with_external = server.fanout({
+            "modules": ["G"],
+            "edges": [{"module": "G", "imports": ["Mathlib"]}],
+            "external": ["Mathlib"],
+        })
+        self.assertEqual(with_external["real_ready"], ["G"])
+        shim_only = server.fanout({
+            "modules": ["G"],
+            "edges": [{"module": "G", "imports": ["H"]}],
+            "shims": ["H"],
+        })
+        self.assertEqual(shim_only["hypothetical"], ["G"])
+        self.assertEqual(shim_only["discharge_order"], ["H"])
 
     def test_merge_dedupes_peer_collections_and_schedules_by_closure(self):
         a = server.target({"module": "A", "theorem": "a", "statement": "sa"})["target"]
@@ -661,6 +744,39 @@ class LeanTest(unittest.TestCase):
         if not self.lean:
             self.skipTest("no Lean toolchain")
 
+    def test_a_shim_compiles_an_interface_and_fanout_calls_it_hypothetical(self):
+        out = server.shim({
+            "module": "FanoutH",
+            "source": "axiom fanout_h (a b : Nat) : a + b = b + a",
+        })
+        self.assertTrue(out["ok"], out)
+        shim = out["shim"]
+        self.assertEqual(shim["status"], "shim")
+        self.assertEqual(len(shim["interface_sha256"]), 64)
+        self.assertTrue(pathlib.Path(shim["shim_olean_path"]).is_file())
+        plan = server.fanout({
+            "modules": ["FanoutH", "FanoutG"],
+            "edges": [{"module": "FanoutG", "imports": ["FanoutH"]}],
+            "shims": ["FanoutH"],
+        })
+        self.assertEqual(plan["hypothetical"], ["FanoutG"])
+        self.assertEqual(plan["discharge_order"], ["FanoutH"])
+        dep = server.compile_module({
+            "module": "FanoutG",
+            "source": "import FanoutH\ndef fanout_g (a b : Nat) : a + b = b + a := fanout_h a b",
+            "lean_path": [str(pathlib.Path(shim["shim_olean_path"]).parent)],
+            "hypothetical": True,
+        })
+        self.assertTrue(dep["ok"], dep)
+        self.assertTrue(dep["witness"]["hypothetical"])
+        out = server.reassemble({
+            "modules": ["FanoutH", "FanoutG"],
+            "edges": [{"module": "FanoutG", "imports": ["FanoutH"]}],
+            "witnesses": [shim["witness"], dep["witness"]],
+        })
+        self.assertFalse(out["complete"])
+        self.assertEqual(out["collections"]["hypothetical"], ["FanoutG", "FanoutH"])
+
     def test_the_empty_module_is_the_smallest_request(self):
         out = server.compile_module({"module": "Empty", "source": ""})
         self.assertTrue(out["ok"], out)
@@ -743,7 +859,7 @@ class TransportTest(unittest.TestCase):
                 "jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {},
             }), {"Content-Type": "application/json"})
             tools = json.loads(con.getresponse().read())
-            self.assertEqual(len(tools["result"]["tools"]), 16)
+            self.assertEqual(len(tools["result"]["tools"]), 20)
             con.request("POST", "/mcp", json.dumps({
                 "jsonrpc": "2.0", "id": 3, "method": "tools/call",
                 "params": {"name": "lean.status", "arguments": {}},

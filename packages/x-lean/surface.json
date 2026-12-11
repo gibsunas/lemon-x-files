@@ -40,6 +40,7 @@
           "toolchain": {"type": "object", "description": "{version, commit, platform, arch, os} the caller expects; a version/commit mismatch is TOOLCHAIN_MISMATCH, a platform/arch/OS mismatch is PLATFORM_MISMATCH, and neither is built"},
           "mode": {"type": "string", "enum": ["build", "check", "speculate"], "description": "build emits an olean; check only diagnoses; speculate marks the witness speculative"},
           "speculative": {"type": "boolean", "description": "mark the witness as built ahead of the canonical order"},
+          "hypothetical": {"type": "boolean", "description": "mark the witness as compiled against a shim; it is planning evidence until the shim is discharged"},
           "timeout": {"type": "number", "description": "seconds, (0, 900]; default 120"}
         },
         "required": ["module"]
@@ -104,6 +105,67 @@
           "targets": {"type": "array", "items": {"type": "object"}, "description": "[{module, theorem, statement, built_on}]"}
         },
         "required": ["targets"]
+      }
+    },
+    {
+      "name": "lean.index",
+      "description": "Index modules as le.stalk pointers without compiling. A pointer is virtual until an olean hash is supplied; the index records module, source hash and imports so a peer can plan and shard the tree without the artifacts.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {"type": "string"},
+          "owner": {"type": "string"},
+          "snapshot": {"type": "string"},
+          "modules": {"type": "array", "items": {"type": "object"}, "description": "[{module, source_sha256?, olean_sha256?, status?: virtual|shim|witnessed, shim?, imports:[{module, olean_sha256?, fingerprint?, status?, shim?}]}]"}
+        },
+        "required": ["modules"]
+      }
+    },
+    {
+      "name": "lean.shard",
+      "description": "Split an indexed pointer set across nodes. A cross-shard import is a boundary pointer: virtual blocks its dependents, shim makes them hypothetical, witnessed is a copy to fill. assignment can force {module: shard-index}.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "pointers": {"type": "array", "items": {"type": "object"}},
+          "nodes": {"type": "array", "items": {"type": "string"}},
+          "by": {"type": "string", "enum": ["hash", "namespace"], "description": "default hash"},
+          "external": {"type": "array", "items": {"type": "string"}, "description": "imports known to be available outside the index (Mathlib, core); any other unindexed import becomes a virtual boundary pointer"},
+          "assignment": {"type": "object", "description": "{module: shard-index} to force a split"}
+        },
+        "required": ["pointers"]
+      }
+    },
+    {
+      "name": "lean.shim",
+      "description": "Compile an interface shim for a module that is not yet proved: real Lean source made of axiom/opaque declarations. Dependents can compile against the shim, but they are hypothetical until the real module discharges it.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "module": {"type": "string"},
+          "source": {"type": "string", "description": "interface source (axiom/opaque declarations)"},
+          "imports": {"type": "array", "items": {"type": "object"}},
+          "target": {"type": "string", "description": "optional lean.target this shim stands in for"},
+          "store": {"type": "string"},
+          "lean_path": {"type": "array", "items": {"type": "string"}},
+          "timeout": {"type": "number"}
+        },
+        "required": ["module", "source"]
+      }
+    },
+    {
+      "name": "lean.fanout",
+      "description": "Plan a fan-out build with real modules and shims: real_ready, hypothetical (a shim is in the closure), blocked, and the discharge_order for the shim proofs.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "modules": {"type": "array", "items": {"type": "string"}},
+          "edges": {"type": "array", "items": {"type": "object"}},
+          "witnesses": {"type": "array", "items": {"type": "object"}},
+          "real": {"type": "array", "items": {"type": "string"}},
+          "shims": {"type": "array", "items": {"type": "string"}},
+          "external": {"type": "array", "items": {"type": "string"}, "description": "imports available outside the graph (Mathlib, core); any other unindexed import is blocked"}
+        }
       }
     },
     {

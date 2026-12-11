@@ -319,6 +319,7 @@ def normalise_witness(w):
         "node": w.get("node"),
         "ordinal": w.get("ordinal"),
         "speculative": bool(w.get("speculative", False)),
+        "hypothetical": bool(w.get("hypothetical", False)),
     }
 
 
@@ -491,6 +492,7 @@ def reassemble(args):
             "platform": w.get("platform") or "unknown",
             "foreign": module in foreign,
             "speculative": w.get("speculative", False),
+            "hypothetical": w.get("hypothetical", False),
         })
 
     mirrored = [m for m in mirrors if m["count"] > 1]
@@ -510,10 +512,10 @@ def reassemble(args):
     )
     require_identical = bool(args.get("require_identical", False))
     require_artifact = bool(args.get("require_artifact_identical", False))
-    # The scheduler's completeness is about the ordinal, not about identity:
-    # gaps, cycles and orphaned internal imports mean no ordinal; a divergent
-    # or conflicting mirror group is recorded and left to the proof boundary.
-    complete = not (gaps or cycles or orphans)
+    hypothetical = sorted(m for m, w in chosen.items() if w.get("hypothetical"))
+    # A hypothetical witness was compiled against a shim, not a proof. The
+    # ordinal is not complete for a real claim until the shim is discharged.
+    complete = not (gaps or cycles or orphans or hypothetical)
     return {
         "ok": complete
         and (not require_identical or identity_ready)
@@ -549,6 +551,7 @@ def reassemble(args):
             "gapped": gaps,
             "ready": ready,
             "speculative": sorted(m for m, w in chosen.items() if w.get("speculative")),
+            "hypothetical": hypothetical,
             "mirror": [m["module"] for m in mirrored],
             "identical": identical,
             "artifact_identical": artifact_identical,
@@ -840,6 +843,7 @@ def compile_module(args):
         "node": CFG["node"],
         "ordinal": args.get("ordinal"),
         "speculative": bool(args.get("speculative", mode == "speculate")),
+        "hypothetical": bool(args.get("hypothetical", False)),
     }
     return {
         "ok": True,
@@ -1080,6 +1084,7 @@ def adopt(args):
             "node": str(args.get("node") or CFG["node"]),
             "ordinal": args.get("ordinal"),
             "speculative": bool(args.get("speculative", False)),
+            "hypothetical": bool(args.get("hypothetical", False)),
         },
     }
 
@@ -1195,6 +1200,300 @@ def targets(args):
         "edges": edges,
         "bom": bom,
         "duplicates": duplicates,
+    }
+
+
+def index(args):
+    """Index modules as le.stalk pointers without compiling them.
+
+    A pointer is virtual until an olean hash is supplied. The index is cheap: it
+    records the module, source hash and imports, so a peer can plan and shard a
+    tree without the artifact bytes.
+    """
+    raw = args.get("modules") or []
+    if not isinstance(raw, list) or not raw:
+        raise Refused("REQUEST_INVALID", "an index needs at least one module")
+    pointers = []
+    seen = set()
+    for item in raw:
+        if not isinstance(item, dict):
+            raise Refused("REQUEST_INVALID", "each indexed module must be an object")
+        module = check_module(item.get("module"))
+        if module in seen:
+            raise Refused("REQUEST_INVALID", "module %s is indexed twice" % module)
+        seen.add(module)
+        source_sha = item.get("source_sha256")
+        if source_sha is not None:
+            check_hash(source_sha, "source_sha256")
+        olean_sha = item.get("olean_sha256")
+        if olean_sha is not None:
+            check_hash(olean_sha, "olean_sha256")
+        status = item.get("status")
+        if status is not None and status not in ("virtual", "shim", "witnessed"):
+            raise Refused("REQUEST_INVALID", "status must be virtual, shim or witnessed")
+        if status is None:
+            status = "shim" if item.get("shim") else ("witnessed" if olean_sha else "virtual")
+        if status == "witnessed" and not olean_sha:
+            raise Refused("REQUEST_INVALID", "a witnessed pointer needs an olean_sha256")
+        imports = []
+        for imp in item.get("imports") or []:
+            if isinstance(imp, str):
+                imp = {"module": imp}
+            if not isinstance(imp, dict):
+                raise Refused("REQUEST_INVALID", "each import must be a name or object")
+            name = check_module(imp.get("module"))
+            imp_status = imp.get("status")
+            if imp_status is not None and imp_status not in ("virtual", "shim", "witnessed"):
+                raise Refused("REQUEST_INVALID", "import status must be virtual, shim or witnessed")
+            if imp_status is None:
+                imp_status = "shim" if imp.get("shim") else ("witnessed" if imp.get("olean_sha256") else "virtual")
+            entry = {"module": name, "status": imp_status}
+            if imp.get("olean_sha256"):
+                entry["olean_sha256"] = check_hash(imp["olean_sha256"], "import olean_sha256")
+            if imp.get("fingerprint"):
+                entry["fingerprint"] = check_hash(imp["fingerprint"], "import fingerprint")
+            imports.append(entry)
+        imports.sort(key=lambda i: i["module"])
+        payload = {"module": module, "source_sha256": source_sha,
+                   "status": status, "imports": imports}
+        address = "lean-pointer:" + sha256_text(canonical(payload))[:16]
+        pointers.append({
+            "address": address,
+            "module": module,
+            "source_sha256": source_sha,
+            "olean_sha256": olean_sha,
+            "status": status,
+            "shim": status == "shim",
+            "imports": imports,
+        })
+    pointers.sort(key=lambda p: p["module"])
+    edges = []
+    for p in pointers:
+        for imp in p["imports"]:
+            edge = {"kind": "composes", "from": p["address"], "to": imp["module"],
+                    "status": imp["status"]}
+            if imp.get("olean_sha256"):
+                edge["claim"] = imp["olean_sha256"]
+            edges.append(edge)
+    bom = []
+    for p in pointers:
+        bom.append({
+            "pointer": p["address"],
+            "shape": {"source": "the index",
+                      "entries": [{"name": "imports", "value": [i["module"] for i in p["imports"]] or "none"}]},
+            "runtime": {"source": "the index", "unverified": True,
+                        "entries": [{"name": "platform", "value": "unverified"}]},
+            "artifacts": {"source": "the index", "unverified": p["status"] != "witnessed",
+                          "entries": [{"name": "olean_sha256", "value": p["olean_sha256"] or "unverified"},
+                                      {"name": "status", "value": p["status"]}]},
+        })
+    name = str(args.get("name") or "lean-index")
+    owner = str(args.get("owner") or CFG["node"])
+    snapshot = str(args.get("snapshot") or time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
+    collection_id = "lean-index:" + sha256_text(canonical({
+        "name": name, "owner": owner, "snapshot": snapshot, "pointers": pointers}))[:16]
+    return {
+        "ok": True,
+        "collection": {"id": collection_id, "name": name, "owner": owner,
+                       "snapshot": snapshot, "rule": "indexed module pointers at one snapshot",
+                       "may_be_empty": False, "count": len(pointers),
+                       "virtual": sum(1 for p in pointers if p["status"] == "virtual"),
+                       "shims": sum(1 for p in pointers if p["status"] == "shim")},
+        "pointers": pointers,
+        "edges": edges,
+        "bom": bom,
+    }
+
+
+def shard(args):
+    """Split an index into shards; boundary imports become virtual pointers."""
+    raw = args.get("pointers") or []
+    if not isinstance(raw, list) or not raw:
+        raise Refused("REQUEST_INVALID", "a shard needs at least one pointer")
+    nodes = args.get("nodes") or ["shard-0", "shard-1"]
+    nodes = [str(n) for n in nodes]
+    if len(nodes) < 2:
+        raise Refused("REQUEST_INVALID", "a shard needs at least two nodes")
+    by = str(args.get("by") or "hash")
+    if by not in ("hash", "namespace"):
+        raise Refused("REQUEST_INVALID", "by must be hash or namespace")
+    by_module = {p["module"]: p for p in raw}
+    external = {str(m) for m in (args.get("external") or [])}
+    assignment = args.get("assignment") or {}
+    index_of = {}
+    for p in raw:
+        if p["module"] in assignment:
+            idx = int(assignment[p["module"]])
+            if idx < 0 or idx >= len(nodes):
+                raise Refused("REQUEST_INVALID", "assignment for %s is outside the node set" % p["module"])
+            index_of[p["module"]] = idx
+            continue
+        key = p["module"].split(".")[0] if by == "namespace" else p["module"]
+        index_of[p["module"]] = int(sha256_text(key)[:8], 16) % len(nodes)
+    shards = [{"node": nodes[i], "modules": [], "boundary": [], "external": [],
+               "ready": [], "blocked": [], "hypothetical": [], "copy": [],
+               "virtual": []} for i in range(len(nodes))]
+    for p in raw:
+        idx = index_of[p["module"]]
+        s = shards[idx]
+        s["modules"].append(p["module"])
+        if p["status"] == "virtual":
+            s["virtual"].append(p["address"])
+        boundary = []
+        for imp in p["imports"]:
+            im = imp["module"]
+            if im in by_module:
+                if index_of[im] != idx:
+                    boundary.append({"module": p["module"], "import": im,
+                                     "pointer": by_module[im]["address"],
+                                     "status": by_module[im]["status"]})
+            elif im in external:
+                s["external"].append(im)
+            else:
+                # An import the index does not contain is a missing link, not a
+                # free external. Name it as a virtual pointer unless the caller
+                # declared it external (Mathlib, core).
+                boundary.append({
+                    "module": p["module"], "import": im,
+                    "pointer": "lean-pointer:" + sha256_text("module:" + im)[:16],
+                    "status": "virtual", "reason": "unindexed",
+                })
+        if boundary:
+            s["boundary"].extend(boundary)
+    # A virtual boundary blocks; a shim boundary lets the dependent be planned
+    # hypothetically; a witnessed boundary is a copy the node can fill.
+    blocked = {b["module"] for s in shards for b in s["boundary"] if b["status"] == "virtual"}
+    hypothetical = {b["module"] for s in shards for b in s["boundary"] if b["status"] == "shim"}
+    copy = {b["module"] for s in shards for b in s["boundary"] if b["status"] == "witnessed"}
+    changed = True
+    while changed:
+        changed = False
+        for p in raw:
+            module = p["module"]
+            if module in blocked or module in hypothetical:
+                continue
+            imports = {imp["module"] for imp in p["imports"]}
+            if imports & blocked:
+                blocked.add(module)
+                changed = True
+            elif imports & hypothetical:
+                hypothetical.add(module)
+                changed = True
+    for s in shards:
+        s["modules"].sort()
+        s["external"] = sorted(set(s["external"]))
+        s["blocked"] = sorted(m for m in s["modules"] if m in blocked)
+        s["hypothetical"] = sorted(m for m in s["modules"] if m in hypothetical)
+        s["copy"] = sorted(m for m in s["modules"] if m in copy)
+        s["ready"] = sorted(m for m in s["modules"]
+                            if m not in blocked and m not in hypothetical)
+    return {
+        "ok": True,
+        "by": by,
+        "shards": shards,
+        "cross_edges": [b for s in shards for b in s["boundary"]],
+        "note": "a virtual boundary blocks, a shim boundary makes its dependents hypothetical, and a witnessed boundary is a copy the node can fill",
+    }
+
+
+def shim(args):
+    """Compile an interface shim for a module that is not yet proved.
+
+    The shim is real Lean source made of `axiom`/`opaque` declarations. It
+    produces an olean dependents can compile against, but it is not a proof; a
+    dependent built with it is hypothetical until the real module discharges the
+    shim.
+    """
+    module = check_module(args.get("module"))
+    source = args.get("source")
+    if not isinstance(source, str) or not source.strip():
+        raise Refused("REQUEST_INVALID", "a shim needs an interface source")
+    imports = import_fingerprints(args.get("imports"))
+    out = compile_module({
+        "module": module,
+        "source": source,
+        "imports": imports,
+        "timeout": args.get("timeout") or 120,
+        "speculative": True,
+        "hypothetical": True,
+        "store": args.get("store"),
+        "lean_path": args.get("lean_path"),
+    })
+    if not out.get("ok"):
+        return out
+    w = out["witness"]
+    return {
+        "ok": True,
+        "shim": {
+            "module": module,
+            "interface_sha256": w["source_sha256"],
+            "shim_olean_sha256": w["olean_sha256"],
+            "shim_olean_path": w["olean_path"],
+            "target": args.get("target"),
+            "status": "shim",
+            "witness": w,
+            "note": "an interface, not a proof; dependents compiled against it are hypothetical until discharge",
+        },
+    }
+
+
+def fanout(args):
+    """Plan a fan-out build with real modules and shims.
+
+    A module is `real_ready` when every internal import is real; it is
+    `hypothetical` when a shim is in its closure; it is `blocked` when an import
+    is neither. `discharge_order` is the shim proof order.
+    """
+    witnesses = [normalise_witness(w) for w in (args.get("witnesses") or [])]
+    requested, req, graph = _graph(args.get("modules"), witnesses, args.get("edges"))
+    real = set(args.get("real") or []) | {w["module"] for w in witnesses}
+    shims = {check_module(s) for s in (args.get("shims") or [])}
+    external = {check_module(m) for m in (args.get("external") or [])}
+    for module in shims:
+        graph.setdefault(module, set())
+    ranks, cycles = _ranks(graph)
+    internal = set(graph) | req | shims | real
+    nodes = sorted(internal, key=lambda m: (ranks.get(m, 0), m))
+    state = {}
+    for module in nodes:
+        if module in real:
+            state[module] = "real"
+        elif module in shims:
+            state[module] = "shim"
+        else:
+            imports = {i for i in graph.get(module, set()) if i in internal}
+            missing = {i for i in graph.get(module, set()) if i not in internal and i not in external}
+            if missing or any(state.get(i) in (None, "blocked") for i in imports):
+                state[module] = "blocked"
+            elif any(state.get(i) in ("shim", "hypothetical") for i in imports):
+                state[module] = "hypothetical"
+            else:
+                state[module] = "real_ready"
+    real_ready = [m for m in requested if state.get(m) == "real_ready"]
+    hypothetical = [m for m in requested if state.get(m) == "hypothetical"]
+    blocked = []
+    for m in requested:
+        if state.get(m) == "blocked":
+            imports = graph.get(m, set())
+            blocked.append({
+                "module": m,
+                "missing": sorted(i for i in imports
+                                  if i not in internal and i not in external
+                                  or state.get(i) in (None, "blocked")),
+            })
+    imported_shims = shims & (req | {i for imports in graph.values() for i in imports})
+    discharge = sorted(imported_shims, key=lambda m: (ranks.get(m, 0), m))
+    return {
+        "ok": not cycles,
+        "real_ready": sorted(real_ready),
+        "hypothetical": sorted(hypothetical),
+        "blocked": sorted(blocked, key=lambda b: b["module"]),
+        "discharge_order": discharge,
+        "shims": sorted(shims),
+        "external": sorted(external),
+        "ranks": dict(sorted(ranks.items())),
+        "cycles": cycles,
+        "note": "hypothetical builds are planning evidence; discharge the shims before accepting their dependents",
     }
 
 
@@ -1765,6 +2064,10 @@ def dispatch(name, args):
         "lean.adopt": lambda: adopt(args),
         "lean.target": lambda: target(args),
         "lean.targets": lambda: targets(args),
+        "lean.index": lambda: index(args),
+        "lean.shard": lambda: shard(args),
+        "lean.shim": lambda: shim(args),
+        "lean.fanout": lambda: fanout(args),
         "lean.merge": lambda: merge_targets(args),
         "lean.schedule": lambda: schedule(args),
         "lean.backwards": lambda: backwards(args),
