@@ -710,6 +710,54 @@ plan put `FanoutG` and `FanoutK` in the hypothetical set with discharge order
 `[FanoutH]`; the whole demo took 1.3 s. Evidence:
 [`evidence/virtual-index-shim.json`](evidence/virtual-index-shim.json).
 
+### Spill the build, rehydrate the frontier
+
+The local `--work` and `--store` roots are a cache, not the archive. A node with
+a small restricted drive compiles one module, spills its olean into a
+content-addressed store, verifies the hash, and removes the local copy. When a
+dependent needs that import, `lean.cache get` materialises it again; after the
+dependent is built, it is spilled and evicted in turn. The steady-state local
+footprint is the active closure plus one module, not the whole tree.
+
+The store is file-per-olean at `artifacts/<sha[:2]>/<sha>.olean`; SQLite holds
+only the map (`module`, `fingerprint`, `platform`, `olean_sha256`, `locator`,
+`state`, `pinned`, `local_path`). File bytes rather than SQLite BLOBs keep the
+multi-gigabyte tree out of the database page cache; the ledger stays small and
+queryable. A SQLite BLOB backend can be added behind the same locator without
+changing the scheduler.
+
+`lean.cache` actions:
+
+- `put` — verify `witness.olean_sha256`, copy to the CAS, optionally `evict` the
+  local source only if it is under `--work`/`--store`/`--allow-dest`
+- `get` — rehydrate one module or a `modules` closure to `--store`
+- `evict` — remove the local copy, refusing a pinned artifact unless `force`
+- `pin` / `unpin` — protect the active closure from eviction
+- `list` / `status` — inspect local vs cold artifacts and cold bytes
+
+Measured 2026-12-11 with two core-Lean modules:
+
+```
+SpillA compiled      olean 4fef25b1…
+put SpillA           state cold, local olean removed
+get SpillA           olean 4fef25b1…, rehydrated to store
+SpillB compiled      against the rehydrated A
+put SpillB           state cold, local olean removed
+get [SpillA, SpillB] both rehydrated from ledger + CAS
+```
+
+After the spill, neither compiled olean remained in the work sandbox; the CAS
+held 10,232 bytes and the temporary store held the same two artifacts. Evidence:
+[`evidence/artifact-lifecycle.json`](evidence/artifact-lifecycle.json).
+
+**Restarting a proof run.** With x-lean, the durable state is the witness/claim
+ledger plus the CAS, not Lake's `.trace` cache. A restart calls `lean.cache get`
+for the frontier closure and continues one module at a time; there are no Lake
+traces to reconstruct. If a run is driven by `lake build` instead, keep the small
+`.trace` files on the restricted drive and evict only the large `.olean`/`.ilean`
+bytes — copying oleans alone will make Lake rebuild them. Do not mix the two
+models in one run.
+
 ### Running backwards with hypotheticals
 
 `lean.backwards` starts from a goal, inserts the lemmas it assumes as
@@ -917,6 +965,7 @@ Three more of le.stalk's rules are enforced, not decorated:
 | `lean.plan` | ranks, frontier, critical path, per-node assignments, build-now vs plan |
 | `lean.compile` | build one module and return a witness |
 | `lean.link` | verify witnesses into a `LEAN_PATH` store and write `links.json` |
+| `lean.cache` | spill a verified olean into the content-addressed store, evict the local copy, and rehydrate a module or closure for a restart |
 | `lean.reassemble` | union partials, record mirror groups, rank, surface gaps/conflicts; `require_identical` is the proof opt-in |
 | `lean.batch` | package a streamed set as a le.stalk collection with entries, edges and a three-layer BOM |
 | `lean.adopt` | turn an already-built artifact into a witness for a known run |
@@ -972,7 +1021,9 @@ python3 server.py --listen 127.0.0.1:9092 \
     --node "$(hostname)" \
     --lean "$HOME/.elan/bin/lean" \
     --work "$TMPDIR/x-lean-node/work" \
-    --store "$TMPDIR/x-lean-node/store"
+    --store "$TMPDIR/x-lean-node/store" \
+    --artifacts "/Volumes/cold/x-lean/artifacts" \
+    --ledger "$TMPDIR/x-lean-node/mirrors.db"
 
 python3 tests/test_server.py
 python3 tests/test_mirror_store.py
@@ -1084,6 +1135,7 @@ default and the safe default.
 | a foreign artifact is refused by `lean.link` unless `allow_foreign` | verified in `tests/test_server.py` |
 | `lean.index` makes virtual pointers and `lean.shard` turns a cut edge into a boundary pointer | verified 2026-12-11, `lean-index:f07244f6…`, C/D blocked on B |
 | a shim compiles, a dependent builds against it, and `lean.fanout` keeps it hypothetical | verified 2026-12-11, `FanoutG` `133a4f53…`, complete false until discharge |
+| a verified olean spills cold, rehydrates, and a dependent builds against it | verified 2026-12-11, `SpillA` `4fef25b1…` → `SpillB` `ff519c83…` |
 | a cluster build across several machines | **not verified** — this package is the node half |
 | native `.c`/`.o` artifacts and `native_decide` | **not covered** — olean linking only |
 | whether an olean is portable across a specific OS/CPU pair | **not assumed** — foreign artifacts are grafts, not native outputs |

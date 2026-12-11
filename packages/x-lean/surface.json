@@ -274,6 +274,31 @@
       }
     },
     {
+      "name": "lean.cache",
+      "description": "Artifact lifecycle: spill a verified olean into the content-addressed store, evict the local copy after its hash verifies, and rehydrate a module or closure for a restarted build. The local work/store roots are a cache; the ledger keeps module -> sha -> locator.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {"type": "string", "enum": ["put", "get", "evict", "pin", "unpin", "list", "status"]},
+          "witness": {"type": "object", "description": "put: the witness whose olean_sha256 gates the spill"},
+          "path": {"type": "string", "description": "put: source olean path; default witness.olean_path"},
+          "olean_sha256": {"type": "string", "description": "get/evict/pin/unpin: content address"},
+          "module": {"type": "string"},
+          "modules": {"type": "array", "items": {"type": "string"}, "description": "get: rehydrate a closure"},
+          "fingerprint": {"type": "string"},
+          "platform": {"type": "string"},
+          "dest": {"type": "string", "description": "get: destination directory; default the node store"},
+          "state": {"type": "string", "enum": ["cold", "local"], "description": "list: filter"},
+          "evict": {"type": "boolean", "description": "put: remove the local source after the CAS copy verifies"},
+          "verified": {"type": "boolean", "description": "put: mark the artifact as claimed/witnessed"},
+          "pinned": {"type": "boolean", "description": "put: pin the artifact against eviction"},
+          "force": {"type": "boolean", "description": "evict: ignore the pin"},
+          "limit": {"type": "number"}
+        },
+        "required": ["action"]
+      }
+    },
+    {
       "name": "lean.reassemble",
       "description": "Union partial witnesses from several nodes, record the mirror group per module, sort by topological rank, and surface gaps, divergent claims, artifact conflicts, orphaned internal imports and external imports. The scheduler records mirror identity but does not force it: a module built natively and on a farmed platform keeps both claims, chooses the target platform's witness, and reports the other as an alternative. A proof that requires identical witnesses sets require_identical and is refused with MODULE_DIVERGENT when the mirror is not identical.",
       "inputSchema": {

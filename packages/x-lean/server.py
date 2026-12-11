@@ -50,11 +50,15 @@ import time
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import mirror_store
+
 HERE = pathlib.Path(__file__).resolve().parent
 DEFAULT_SURFACE = HERE / "surface.json"
 DEFAULT_ROOT = pathlib.Path(os.environ.get("TMPDIR", tempfile.gettempdir())) / "x-lean-node"
 DEFAULT_WORK = DEFAULT_ROOT / "work"
 DEFAULT_STORE = DEFAULT_ROOT / "store"
+DEFAULT_ARTIFACTS = DEFAULT_ROOT / "artifacts"
+DEFAULT_LEDGER = DEFAULT_ROOT / "mirrors.db"
 
 MODULE_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_']*(\.[A-Za-z_][A-Za-z0-9_']*)*$")
 HASH_RE = re.compile(r"^[0-9a-f]{64}$")
@@ -65,6 +69,8 @@ CFG = {
     "node": socket.gethostname() or "node",
     "work": DEFAULT_WORK,
     "store": DEFAULT_STORE,
+    "artifacts": DEFAULT_ARTIFACTS,
+    "ledger": DEFAULT_LEDGER,
     "lean": shutil.which("lean") or str(pathlib.Path.home() / ".elan/bin/lean"),
     "surface": DEFAULT_SURFACE,
     "allow_dest": [],
@@ -1008,6 +1014,204 @@ def link(args):
     }
 
 
+# --- artifact lifecycle: build locally, spill to CAS, rehydrate -------------
+
+
+def _copy_verified(src, dst, expected=None):
+    src = pathlib.Path(src).expanduser().resolve()
+    dst = pathlib.Path(dst).expanduser().resolve()
+    if not src.is_file():
+        raise Refused("OLEAN_MISSING", "artifact is not a file: %s" % src)
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dst.parent / (".tmp-%s" % uuid.uuid4().hex[:12])
+    try:
+        shutil.copyfile(src, tmp)
+        actual = sha256_file(tmp)
+        if expected is not None and actual != expected:
+            raise Refused("OLEAN_HASH_MISMATCH",
+                          "artifact %s hash %s != %s" % (src, actual, expected))
+        os.replace(tmp, dst)
+        return actual
+    finally:
+        if tmp.exists():
+            tmp.unlink()
+
+
+def _inside(path, roots):
+    path = pathlib.Path(path).expanduser().resolve()
+    return any(path == root or root in path.parents for root in roots)
+
+
+def _ledger():
+    return mirror_store.connect(CFG["ledger"])
+
+
+def _artifact_locator(sha):
+    return pathlib.Path(sha[:2]) / (sha + ".olean")
+
+
+def cache(args):
+    """Spill a verified olean to cold storage and rehydrate it on demand.
+
+    The local work/store roots are a cache, not the archive. `put` copies the
+    artifact into the content-addressed store and, with `evict`, removes the
+    local copy only after the hash verifies. `get` materialises it again for a
+    build. The ledger keeps the module -> sha -> locator mapping, so a restart
+    can rehydrate the frontier without replaying the whole tree.
+    """
+    action = str(args.get("action") or "status")
+    if action not in ("put", "get", "evict", "pin", "unpin", "list", "status"):
+        raise Refused("REQUEST_INVALID", "action must be put, get, evict, pin, unpin, list or status")
+    con = _ledger()
+    cas = pathlib.Path(CFG["artifacts"]).expanduser().resolve()
+    if action == "status":
+        return {
+            "ok": True,
+            "node": CFG["node"],
+            "artifacts": str(cas),
+            "ledger": str(pathlib.Path(CFG["ledger"]).expanduser().resolve()),
+            "counts": mirror_store.counts(con),
+            "local_roots": [str(pathlib.Path(CFG["work"]).resolve()),
+                            str(pathlib.Path(CFG["store"]).resolve())],
+        }
+    if action == "list":
+        rows = mirror_store.query_artifacts(
+            con,
+            module=args.get("module"),
+            sha=args.get("olean_sha256"),
+            platform=args.get("platform"),
+            state=args.get("state"),
+            limit=int(args.get("limit") or 200),
+        )
+        return {"ok": True, "artifacts": rows}
+    if action == "put":
+        if not isinstance(args.get("witness"), dict):
+            raise Refused("REQUEST_INVALID", "put needs a witness")
+        w = normalise_witness(args["witness"])
+        sha = w.get("olean_sha256")
+        if not sha:
+            raise Refused("REQUEST_INVALID", "the witness has no olean_sha256")
+        src = args.get("path") or w.get("olean_path")
+        if not src:
+            raise Refused("REQUEST_INVALID", "put needs path or witness.olean_path")
+        src_path = pathlib.Path(src).expanduser().resolve()
+        if sha256_file(src_path) != sha:
+            raise Refused("OLEAN_HASH_MISMATCH", "source %s does not match %s" % (src_path, sha))
+        locator = _artifact_locator(sha)
+        dst = cas / locator
+        if not dst.is_file():
+            _copy_verified(src_path, dst, sha)
+        else:
+            _copy_verified(dst, dst, sha)
+        evict = bool(args.get("evict", False))
+        local_path = str(src_path)
+        state = "local"
+        if evict:
+            roots = [pathlib.Path(CFG["work"]).resolve(),
+                     pathlib.Path(CFG["store"]).resolve()]
+            roots += [pathlib.Path(p).expanduser().resolve() for p in CFG["allow_dest"]]
+            if _inside(src_path, roots) and not _inside(src_path, [cas]):
+                src_path.unlink()
+                local_path = None
+                state = "cold"
+            else:
+                raise Refused("DEST_REFUSED",
+                              "refusing to evict %s: it is outside the work/store roots or inside the CAS"
+                              % src_path)
+        record = {
+            "olean_sha256": sha,
+            "module": w["module"],
+            "fingerprint": w.get("fingerprint"),
+            "platform": w.get("platform"),
+            "toolchain": w.get("toolchain"),
+            "source_sha256": w.get("source_sha256"),
+            "size": dst.stat().st_size,
+            "store": "file",
+            "locator": str(locator),
+            "state": state,
+            "verified": bool(args.get("verified", False)),
+            "pinned": bool(args.get("pinned", False)),
+            "local_path": local_path,
+        }
+        row = mirror_store.record_artifact(con, record)
+        return {"ok": True, "artifact": row, "path": str(dst), "state": state,
+                "local_path": local_path, "evicted": state == "cold"}
+    if action in ("pin", "unpin"):
+        sha = args.get("olean_sha256")
+        if not sha:
+            raise Refused("REQUEST_INVALID", "%s needs olean_sha256" % action)
+        rows = mirror_store.mark_artifact(con, sha, pinned=(action == "pin"))
+        if not rows:
+            raise Refused("OLEAN_MISSING", "no artifact for %s" % sha)
+        return {"ok": True, "artifact": rows[0]}
+    if action == "evict":
+        sha = args.get("olean_sha256")
+        module = args.get("module")
+        if sha:
+            rows = mirror_store.query_artifacts(con, sha=sha, limit=1)
+        elif module:
+            rows = mirror_store.query_artifacts(con, module=module, limit=200)
+        else:
+            raise Refused("REQUEST_INVALID", "evict needs olean_sha256 or module")
+        if not rows:
+            raise Refused("OLEAN_MISSING", "no artifact for %s" % (sha or module))
+        force = bool(args.get("force", False))
+        refused = []
+        evicted = []
+        for row in rows:
+            if row.get("pinned") and not force:
+                refused.append({"olean_sha256": row["olean_sha256"], "reason": "pinned"})
+                continue
+            local = row.get("local_path")
+            if local:
+                p = pathlib.Path(local).expanduser().resolve()
+                if p.is_file() and not _inside(p, [cas]):
+                    p.unlink()
+            mirror_store.mark_artifact(con, row["olean_sha256"], state="cold", local_path=None)
+            evicted.append(row["olean_sha256"])
+        return {"ok": not refused, "evicted": evicted, "refused": refused}
+    # get
+    modules = args.get("modules") or []
+    if modules and not isinstance(modules, list):
+        raise Refused("REQUEST_INVALID", "modules must be a list")
+    sha = args.get("olean_sha256")
+    module = args.get("module")
+    if not modules and not (sha or module):
+        raise Refused("REQUEST_INVALID", "get needs olean_sha256, module or modules")
+    dest = _allowed_dest(args.get("dest") or CFG["store"])
+    targets = modules if modules else [module or sha]
+    materialized = []
+    missing = []
+    for target in targets:
+        if sha and not module:
+            rows = mirror_store.query_artifacts(con, sha=sha, limit=1)
+        else:
+            rows = mirror_store.query_artifacts(
+                con, module=target, platform=args.get("platform"), limit=200)
+            if args.get("fingerprint"):
+                rows = [r for r in rows if r.get("fingerprint") == args["fingerprint"]]
+        if not rows:
+            missing.append(target)
+            continue
+        row = sorted(rows, key=lambda r: (r.get("platform") != native_platform(), r["olean_sha256"]))[0]
+        src = cas / row["locator"]
+        if not src.is_file():
+            missing.append(target)
+            continue
+        out = dest / module_relpath(row["module"])
+        try:
+            actual = _copy_verified(src, out, row["olean_sha256"])
+        except Refused:
+            missing.append(target)
+            continue
+        mirror_store.mark_artifact(con, row["olean_sha256"], state="local", local_path=str(out))
+        materialized.append({"module": row["module"], "path": str(out),
+                             "olean_sha256": actual, "fingerprint": row.get("fingerprint"),
+                             "platform": row.get("platform"), "pinned": row.get("pinned")})
+    return {"ok": not missing, "dest": str(dest), "materialized": materialized,
+            "missing": missing, "lean_path": str(dest)}
+
+
 # --- status ---------------------------------------------------------------
 
 
@@ -1020,6 +1224,8 @@ def status(_args=None):
         "lean": ident,
         "work": str(pathlib.Path(CFG["work"]).resolve()),
         "store": str(pathlib.Path(CFG["store"]).resolve()),
+        "artifacts": str(pathlib.Path(CFG["artifacts"]).resolve()),
+        "ledger": str(pathlib.Path(CFG["ledger"]).resolve()),
         "allow_dest": [str(pathlib.Path(p).expanduser().resolve()) for p in CFG["allow_dest"]],
         "max_parallel": max(1, int(CFG.get("max_parallel") or 1)),
         "in_flight": int(_IN_FLIGHT),
@@ -2059,6 +2265,7 @@ def dispatch(name, args):
         "lean.plan": lambda: plan(args),
         "lean.compile": lambda: compile_module(args),
         "lean.link": lambda: link(args),
+        "lean.cache": lambda: cache(args),
         "lean.reassemble": lambda: reassemble(args),
         "lean.speculate": lambda: speculate(args),
         "lean.adopt": lambda: adopt(args),
@@ -2148,6 +2355,10 @@ def main(argv=None):
     ap.add_argument("--node", default=CFG["node"])
     ap.add_argument("--work", default=str(CFG["work"]))
     ap.add_argument("--store", default=str(CFG["store"]))
+    ap.add_argument("--artifacts", default=str(CFG["artifacts"]),
+                    help="content-addressed artifact store; put the cold bytes here")
+    ap.add_argument("--ledger", default=str(CFG["ledger"]),
+                    help="SQLite ledger for witnesses, targets and artifact locators")
     ap.add_argument("--lean", default=CFG["lean"])
     ap.add_argument("--surface", default=str(CFG["surface"]))
     ap.add_argument("--max-parallel", type=int, default=None,
@@ -2159,6 +2370,8 @@ def main(argv=None):
         "node": args.node,
         "work": pathlib.Path(args.work).expanduser().resolve(),
         "store": pathlib.Path(args.store).expanduser().resolve(),
+        "artifacts": pathlib.Path(args.artifacts).expanduser().resolve(),
+        "ledger": pathlib.Path(args.ledger).expanduser().resolve(),
         "lean": args.lean,
         "surface": pathlib.Path(args.surface).expanduser().resolve(),
         "allow_dest": args.allow_dest,
@@ -2168,6 +2381,8 @@ def main(argv=None):
         _SLOTS = None
     CFG["work"].mkdir(parents=True, exist_ok=True)
     CFG["store"].mkdir(parents=True, exist_ok=True)
+    CFG["artifacts"].mkdir(parents=True, exist_ok=True)
+    CFG["ledger"].parent.mkdir(parents=True, exist_ok=True)
     surface = load_surface(CFG["surface"])
     Handler.surface = surface
     host, port = args.listen.rsplit(":", 1)

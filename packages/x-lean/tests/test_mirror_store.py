@@ -170,6 +170,24 @@ class MirrorStoreTest(unittest.TestCase):
         self.assertEqual(retargeted[0]["address"], "lean-target:g0")
         self.assertEqual(retargeted[0]["superseded_by"], "lean-target:g1")
 
+    def test_artifacts_are_keyed_by_olean_hash_and_can_be_pinned(self):
+        mirror_store.record_artifact(self.con, {
+            "olean_sha256": "1" * 64, "module": "A", "fingerprint": "f" * 64,
+            "platform": "arm64-apple-darwin", "size": 100,
+            "store": "file", "locator": "11/" + "1" * 64 + ".olean",
+            "state": "cold", "verified": True,
+        })
+        rows = mirror_store.query_artifacts(self.con, module="A")
+        self.assertEqual(len(rows), 1)
+        self.assertTrue(rows[0]["verified"])
+        self.assertEqual(mirror_store.counts(self.con)["cold_artifacts"], 1)
+        mirror_store.mark_artifact(self.con, "1" * 64, state="local", pinned=True,
+                                   local_path="/tmp/A.olean")
+        rows = mirror_store.query_artifacts(self.con, sha="1" * 64)
+        self.assertTrue(rows[0]["pinned"])
+        self.assertEqual(rows[0]["state"], "local")
+        self.assertEqual(mirror_store.counts(self.con)["pinned_artifacts"], 1)
+
     def test_cli_round_trip(self):
         witness_file = pathlib.Path(self.tmp.name) / "witnesses.json"
         witness_file.write_text(json.dumps([w("A", "n1", "f" * 64, "1" * 64)]))

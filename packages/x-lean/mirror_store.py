@@ -103,6 +103,27 @@ create table if not exists retarget (
   created_at    text not null,
   primary key (from_address, to_address)
 );
+
+create table if not exists artifact (
+  olean_sha256  text primary key,
+  module        text not null,
+  fingerprint   text,
+  platform      text,
+  toolchain     text,
+  source_sha256 text,
+  size          integer not null,
+  store         text not null,
+  locator       text not null,
+  state         text not null,
+  verified      integer not null default 0,
+  pinned        integer not null default 0,
+  local_path    text,
+  created_at    text not null,
+  last_used     text not null
+);
+create index if not exists artifact_module_idx
+  on artifact(module, fingerprint, platform);
+create index if not exists artifact_state_idx on artifact(state, pinned);
 """
 
 
@@ -471,6 +492,90 @@ def trajectory(con, start, limit=100):
     return path
 
 
+def record_artifact(con, artifact):
+    row = {
+        "olean_sha256": artifact["olean_sha256"],
+        "module": artifact["module"],
+        "fingerprint": artifact.get("fingerprint"),
+        "platform": artifact.get("platform"),
+        "toolchain": canonical(artifact.get("toolchain")) if artifact.get("toolchain") is not None else None,
+        "source_sha256": artifact.get("source_sha256"),
+        "size": int(artifact.get("size") or 0),
+        "store": artifact.get("store") or "file",
+        "locator": artifact["locator"],
+        "state": artifact.get("state") or "cold",
+        "verified": 1 if artifact.get("verified") else 0,
+        "pinned": 1 if artifact.get("pinned") else 0,
+        "local_path": artifact.get("local_path"),
+        "created_at": artifact.get("created_at") or now(),
+        "last_used": now(),
+    }
+    con.execute(
+        """insert into artifact
+           (olean_sha256, module, fingerprint, platform, toolchain, source_sha256,
+            size, store, locator, state, verified, pinned, local_path,
+            created_at, last_used)
+           values (:olean_sha256, :module, :fingerprint, :platform, :toolchain,
+                   :source_sha256, :size, :store, :locator, :state, :verified,
+                   :pinned, :local_path, :created_at, :last_used)
+           on conflict(olean_sha256) do update set
+             module=excluded.module, fingerprint=excluded.fingerprint,
+             platform=excluded.platform, toolchain=excluded.toolchain,
+             source_sha256=excluded.source_sha256, size=excluded.size,
+             store=excluded.store, locator=excluded.locator,
+             state=excluded.state, verified=excluded.verified,
+             pinned=excluded.pinned, local_path=excluded.local_path,
+             last_used=excluded.last_used""",
+        row,
+    )
+    con.commit()
+    return row
+
+
+def query_artifacts(con, module=None, sha=None, platform=None, state=None, limit=200):
+    clauses = []
+    values = []
+    if module:
+        clauses.append("module = ?")
+        values.append(module)
+    if sha:
+        clauses.append("olean_sha256 = ?")
+        values.append(sha)
+    if platform:
+        clauses.append("platform = ?")
+        values.append(platform)
+    if state:
+        clauses.append("state = ?")
+        values.append(state)
+    where = (" where " + " and ".join(clauses)) if clauses else ""
+    rows = con.execute(
+        "select * from artifact%s order by last_used desc limit ?" % where,
+        values + [int(limit)],
+    ).fetchall()
+    out = []
+    for row in rows:
+        d = dict(row)
+        d["toolchain"] = _json_field(d.get("toolchain"))
+        d["verified"] = bool(d.get("verified"))
+        d["pinned"] = bool(d.get("pinned"))
+        out.append(d)
+    return out
+
+
+def mark_artifact(con, sha, state=None, pinned=None, local_path=None):
+    if state is not None:
+        con.execute("update artifact set state = ?, last_used = ? where olean_sha256 = ?",
+                    (state, now(), sha))
+    if pinned is not None:
+        con.execute("update artifact set pinned = ?, last_used = ? where olean_sha256 = ?",
+                    (1 if pinned else 0, now(), sha))
+    if local_path is not None:
+        con.execute("update artifact set local_path = ?, last_used = ? where olean_sha256 = ?",
+                    (local_path, now(), sha))
+    con.commit()
+    return query_artifacts(con, sha=sha, limit=1)
+
+
 def counts(con):
     w = con.execute("select count(*) from witness").fetchone()[0]
     m = con.execute("select count(*) from mirror").fetchone()[0]
@@ -480,6 +585,10 @@ def counts(con):
     targets = con.execute("select count(*) from target").fetchone()[0]
     open_targets = con.execute("select count(*) from target where status = 'paradoxical'").fetchone()[0]
     retargets = con.execute("select count(*) from retarget").fetchone()[0]
+    artifacts = con.execute("select count(*) from artifact").fetchone()[0]
+    cold = con.execute("select count(*) from artifact where state = 'cold'").fetchone()[0]
+    pinned = con.execute("select count(*) from artifact where pinned = 1").fetchone()[0]
+    cold_bytes = con.execute("select coalesce(sum(size),0) from artifact where state = 'cold'").fetchone()[0]
     return {
         "witnesses": int(w),
         "mirrors": int(m),
@@ -489,6 +598,10 @@ def counts(con):
         "targets": int(targets),
         "open_targets": int(open_targets),
         "retargets": int(retargets),
+        "artifacts": int(artifacts),
+        "cold_artifacts": int(cold),
+        "pinned_artifacts": int(pinned),
+        "cold_bytes": int(cold_bytes),
     }
 
 
@@ -571,6 +684,13 @@ def main(argv=None):
     tgt_tr = sub.add_parser("target-trajectory", help="walk a target retarget chain")
     tgt_tr.add_argument("--from", dest="from_address", required=True)
 
+    art_list = sub.add_parser("artifact-list", help="print cold/local artifact records")
+    art_list.add_argument("--module")
+    art_list.add_argument("--sha")
+    art_list.add_argument("--platform")
+    art_list.add_argument("--state", choices=["cold", "local"])
+    art_list.add_argument("--limit", type=int, default=200)
+
     args = ap.parse_args(argv)
     con = connect(args.db)
     try:
@@ -588,6 +708,10 @@ def main(argv=None):
             print(json.dumps(query(con, args.module, args.limit), indent=2))
         elif args.command == "count":
             print(json.dumps(counts(con), indent=2))
+        elif args.command == "artifact-list":
+            print(json.dumps(query_artifacts(con, module=args.module, sha=args.sha,
+                                             platform=args.platform, state=args.state,
+                                             limit=args.limit), indent=2))
         elif args.command == "isotope-record":
             key = _read_key(args.key_file)
             record = _read_json(args.file)

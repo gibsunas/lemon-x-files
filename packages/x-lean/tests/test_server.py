@@ -38,6 +38,24 @@ def allowed(*roots):
         server.CFG["allow_dest"] = old
 
 
+@contextmanager
+def cache_env(root):
+    root = pathlib.Path(root)
+    keys = ("work", "store", "artifacts", "ledger", "allow_dest")
+    old = {k: server.CFG[k] for k in keys}
+    server.CFG["work"] = root / "work"
+    server.CFG["store"] = root / "store"
+    server.CFG["artifacts"] = root / "artifacts"
+    server.CFG["ledger"] = root / "mirrors.db"
+    server.CFG["allow_dest"] = []
+    for k in ("work", "store", "artifacts"):
+        server.CFG[k].mkdir(parents=True, exist_ok=True)
+    try:
+        yield
+    finally:
+        server.CFG.update(old)
+
+
 def witness(module, imports=None, fp=None, olean=None, node="n1", speculative=False,
             path=None, platform=None):
     plat = platform or server.native_platform()
@@ -63,7 +81,7 @@ class PureTest(unittest.TestCase):
         self.assertEqual(
             set(names),
             {"lean.status", "lean.plan", "lean.compile", "lean.link",
-             "lean.reassemble", "lean.speculate", "lean.adopt", "lean.target", "lean.targets", "lean.index", "lean.shard", "lean.shim", "lean.fanout", "lean.merge", "lean.schedule", "lean.backwards", "lean.resume", "lean.claim",
+             "lean.reassemble", "lean.speculate", "lean.adopt", "lean.target", "lean.targets", "lean.index", "lean.shard", "lean.shim", "lean.fanout", "lean.merge", "lean.schedule", "lean.backwards", "lean.resume", "lean.claim", "lean.cache",
              "lean.sections", "lean.batch"},
         )
 
@@ -240,6 +258,50 @@ class PureTest(unittest.TestCase):
         })
         self.assertEqual(shim_only["hypothetical"], ["G"])
         self.assertEqual(shim_only["discharge_order"], ["H"])
+
+    def test_a_verified_olean_spills_cold_and_rehydrates_after_a_restart(self):
+        with tempfile.TemporaryDirectory() as td:
+            with cache_env(td):
+                local = server.CFG["work"] / "A.olean"
+                local.write_bytes(b"olean bytes for A")
+                sha = hashlib.sha256(local.read_bytes()).hexdigest()
+                w = witness("A", olean=sha, path=str(local))
+                put = server.cache({"action": "put", "witness": w, "evict": True,
+                                    "verified": True})
+                self.assertTrue(put["ok"], put)
+                self.assertEqual(put["state"], "cold")
+                self.assertFalse(local.exists())
+                cas = pathlib.Path(put["path"])
+                self.assertTrue(cas.is_file())
+                self.assertEqual(hashlib.sha256(cas.read_bytes()).hexdigest(), sha)
+                status = server.cache({"action": "status"})
+                self.assertEqual(status["counts"]["artifacts"], 1)
+                self.assertEqual(status["counts"]["cold_artifacts"], 1)
+                got = server.cache({"action": "get", "module": "A"})
+                self.assertTrue(got["ok"], got)
+                out = pathlib.Path(got["materialized"][0]["path"])
+                self.assertTrue(out.is_file())
+                self.assertEqual(hashlib.sha256(out.read_bytes()).hexdigest(), sha)
+                self.assertEqual(server.cache({"action": "list"})["artifacts"][0]["state"], "local")
+                self.assertTrue(server.cache({"action": "pin", "olean_sha256": sha})["ok"])
+                refused = server.cache({"action": "evict", "module": "A"})
+                self.assertFalse(refused["ok"])
+                self.assertEqual(refused["refused"][0]["reason"], "pinned")
+                forced = server.cache({"action": "evict", "module": "A", "force": True})
+                self.assertTrue(forced["ok"], forced)
+                self.assertFalse(out.exists())
+                self.assertEqual(server.cache({"action": "list"})["artifacts"][0]["state"], "cold")
+
+    def test_a_cache_put_refuses_a_hash_mismatch_and_never_evicts(self):
+        with tempfile.TemporaryDirectory() as td:
+            with cache_env(td):
+                local = server.CFG["work"] / "B.olean"
+                local.write_bytes(b"not the expected bytes")
+                w = witness("B", olean=H("different"), path=str(local))
+                with self.assertRaises(server.Refused) as caught:
+                    server.cache({"action": "put", "witness": w, "evict": True})
+                self.assertEqual(caught.exception.code, "OLEAN_HASH_MISMATCH")
+                self.assertTrue(local.exists())
 
     def test_merge_dedupes_peer_collections_and_schedules_by_closure(self):
         a = server.target({"module": "A", "theorem": "a", "statement": "sa"})["target"]
@@ -859,7 +921,7 @@ class TransportTest(unittest.TestCase):
                 "jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {},
             }), {"Content-Type": "application/json"})
             tools = json.loads(con.getresponse().read())
-            self.assertEqual(len(tools["result"]["tools"]), 20)
+            self.assertEqual(len(tools["result"]["tools"]), 21)
             con.request("POST", "/mcp", json.dumps({
                 "jsonrpc": "2.0", "id": 3, "method": "tools/call",
                 "params": {"name": "lean.status", "arguments": {}},

@@ -15,6 +15,7 @@
     "lean.plan",
     "lean.compile",
     "lean.link",
+    "lean.cache",
     "lean.reassemble",
     "lean.speculate",
     "lean.adopt",
