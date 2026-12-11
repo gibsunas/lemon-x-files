@@ -1,0 +1,54 @@
+{
+  "peer": {
+    "host": "nanopi",
+    "target": {
+      "address": "lean-target:2b9dde22896e6b68",
+      "module": "PeerTheorem",
+      "theorem": "peer_mul_comm",
+      "statement": "(a b : Nat) : a * b = b * a",
+      "statement_sha256": "b30e6d0da7660f1735b332cca47671a719cad8468666038fd5acd2c64b429f63",
+      "built_on": [],
+      "status": "paradoxical",
+      "resolved": false,
+      "note": "names a claim that does not yet have a proof sha or build tuple; the ordinal is null until a witness resolves it"
+    },
+    "claim": {
+      "address": "lean-claim:fd47ea4f05f8d02f",
+      "module": "PeerTheorem",
+      "theorem": "peer_mul_comm",
+      "statement": "(a b : Nat) : a * b = b * a",
+      "statement_sha256": "b30e6d0da7660f1735b332cca47671a719cad8468666038fd5acd2c64b429f63",
+      "proof_fingerprint": "c0b07691e9ef1cecc15bfc4aa2c06593e4024fd0a18e71f8983a41ff8339f208",
+      "olean_sha256": "30649ee25016aa1b302a8bececc83442b1e2d2ca28bcd1302760c45258dd02d6",
+      "platform": "aarch64-unknown-linux-gnu",
+      "sorries": 0,
+      "axioms": [],
+      "built_on": [],
+      "resolves": "lean-target:2b9dde22896e6b68",
+      "ordinal": "null -> witnessNull",
+      "full": true,
+      "reason": "statement, no sorry, standard axioms"
+    },
+    "witness": {
+      "module": "PeerTheorem",
+      "source_sha256": "cba1e649d515963fa458933124057591ee99e02d2e45bb98402fd55e88a20347",
+      "toolchain": {
+        "version": "4.36.0",
+        "commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
+        "platform": "aarch64-unknown-linux-gnu",
+        "arch": "aarch64",
+        "os": "unknown-linux-gnu"
+      },
+      "platform": "aarch64-unknown-linux-gnu",
+      "imports": [],
+      "fingerprint": "c0b07691e9ef1cecc15bfc4aa2c06593e4024fd0a18e71f8983a41ff8339f208",
+      "olean_sha256": "30649ee25016aa1b302a8bececc83442b1e2d2ca28bcd1302760c45258dd02d6",
+      "olean_path": "/tmp/nanopi-h-2cptbgdb/work/PeerTheorem-b5bb972c1090/out/PeerTheorem.olean",
+      "node": "nanopi",
+      "ordinal": null,
+      "speculative": false
+    },
+    "seconds": 2.746,
+    "stdout": "'peer_mul_comm' does not depend on any axioms\n"
+  }
+}

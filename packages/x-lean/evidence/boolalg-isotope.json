@@ -1,0 +1,37 @@
+{
+  "db": "/tmp/x-lean-isotopes.db",
+  "key": "ephemeral test key at /tmp/x-lean-isotope.key (0600, not committed)",
+  "isotope": {
+    "family": "lean-isotope",
+    "module": "Mathlib.Order.Category.BoolAlg",
+    "theorem": "BoolAlg.coe_of",
+    "fingerprint": "891a46172f662bb591cc57cf344a86f7fb5ac377daadf6e88f053c201a0b235c",
+    "olean_sha256": "ee68f24804dfcb175ed7c5626179bf7d4ac9355bbf3a2a18bdcce22ad276520a",
+    "platform": "arm64-apple-darwin24.6.0",
+    "lean_version": "4.36.0",
+    "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
+    "mathlib_rev": "fc4f59e577feb1a4956671bc04ac18aaaf8cd842",
+    "address": "lean-claim:112f6dd1b7ff6794",
+    "built_on": [],
+    "signer": "mac-studio",
+    "id": "lean-isotope:2f5d3e2e330c100a",
+    "signature": "2f5d3e2e330c100a73e1a86bad02776d655975c0c30e540d3a0c76271cab4c54",
+    "signed": 1,
+    "created_at": "2026-12-11T07:35:17Z"
+  },
+  "resolve": {
+    "found": 1,
+    "verified": true
+  },
+  "version_triple": [
+    "4.36.0",
+    "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
+    "fc4f59e577feb1a4956671bc04ac18aaaf8cd842",
+    "arm64-apple-darwin24.6.0"
+  ],
+  "artifact_triple": [
+    "Mathlib.Order.Category.BoolAlg",
+    "891a46172f662bb591cc57cf344a86f7fb5ac377daadf6e88f053c201a0b235c",
+    "ee68f24804dfcb175ed7c5626179bf7d4ac9355bbf3a2a18bdcce22ad276520a"
+  ]
+}

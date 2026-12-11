@@ -1,0 +1,59 @@
+{
+  "name": "x-lean",
+  "version": "0.1.0",
+  "kind": "baml-package",
+  "description": "A Lean compilation agent for one cluster node, over MCP: one module in, one witness out; the cluster reassembles the ordinal and links the oleans",
+  "baml": {
+    "manifest": "baml.toml",
+    "src": "baml_src",
+    "pin": "LATTICE_VENDORED"
+  },
+  "surface": "surface.json",
+  "transport": "server.py",
+  "tools": [
+    "lean.status",
+    "lean.plan",
+    "lean.compile",
+    "lean.link",
+    "lean.reassemble",
+    "lean.speculate",
+    "lean.adopt",
+    "lean.target",
+    "lean.targets",
+    "lean.merge",
+    "lean.schedule",
+    "lean.backwards",
+    "lean.resume",
+    "lean.claim",
+    "lean.sections",
+    "lean.batch"
+  ],
+  "ledger": "mirror_store.py",
+  "scripts": [
+    "scripts/mirror_pair.py",
+    "scripts/stream_pair.py"
+  ],
+  "evidence": "evidence",
+  "tests": [
+    "tests/test_server.py",
+    "tests/test_mirror_store.py",
+    "tests/test_two_core_mirror.py",
+    "tests/test_mathlib_mirror.py"
+  ],
+  "isotopes": [
+    "isotopes/lean-build.isotopes.json"
+  ],
+  "features": [
+    "features"
+  ],
+  "requires": {
+    "python": ">=3.9",
+    "lean": "4.36.0 (version and commit are checked per compile)",
+    "baml": "wrapper 0.2.5 / toolchain 0.23.0 (contract only; not the runtime)"
+  },
+  "adhd": {
+    "layer": "project-proxy",
+    "mcp_url": "http://127.0.0.1:9092/mcp",
+    "name": "lean"
+  }
+}

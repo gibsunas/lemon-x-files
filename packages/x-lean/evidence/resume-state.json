@@ -1,0 +1,81 @@
+{
+  "a_target": {
+    "address": "lean-target:69e6f0f20f958fef",
+    "module": "PeerTheorem",
+    "theorem": "peer_add_comm",
+    "statement": "(a b : Nat) : a + b = b + a",
+    "statement_sha256": "11ee8510d9d076b3a4fbdf4357560808b65f55876367c363e39e17a03d3287ff",
+    "built_on": [],
+    "status": "paradoxical",
+    "resolved": false,
+    "note": "names a claim that does not yet have a proof sha or build tuple; the ordinal is null until a witness resolves it"
+  },
+  "a_claim": {
+    "address": "lean-claim:55eed1c80079850e",
+    "module": "PeerTheorem",
+    "theorem": "peer_add_comm",
+    "statement": "(a b : Nat) : a + b = b + a",
+    "statement_sha256": "11ee8510d9d076b3a4fbdf4357560808b65f55876367c363e39e17a03d3287ff",
+    "proof_fingerprint": "01eee9e974af8e13ff073db41ddf761159564c2a9e3cfbcd5be63bb3104418fc",
+    "olean_sha256": "b7b2a7a72661e795509b2732629566c2ea91aea67dfe9ea0e4e17f6f3a7baf3b",
+    "platform": "x86_64-unknown-linux-gnu",
+    "sorries": 0,
+    "axioms": [],
+    "built_on": [],
+    "resolves": "lean-target:69e6f0f20f958fef",
+    "ordinal": "null -> witnessNull",
+    "full": true,
+    "reason": "statement, no sorry, standard axioms"
+  },
+  "g0": {
+    "address": "lean-target:bd506b7d6d9fec8d",
+    "module": "PeerTheorem",
+    "theorem": "peer_add_comm_assoc",
+    "statement": "(a b c : Nat) : a + b + c = b + a + c",
+    "statement_sha256": "49da7a2fcea9b261c5f703a529af038835c9e616fb61b55452cab68d43511c17",
+    "built_on": [
+      "lean-target:69e6f0f20f958fef"
+    ],
+    "status": "paradoxical",
+    "resolved": false,
+    "note": "names a claim that does not yet have a proof sha or build tuple; the ordinal is null until a witness resolves it"
+  },
+  "resume": {
+    "ok": true,
+    "next": [
+      {
+        "address": "lean-target:7789a89f6451adaa",
+        "module": "PeerTheorem",
+        "theorem": "peer_add_comm_assoc",
+        "statement": "(a b c : Nat) : a + b + c = b + a + c",
+        "statement_sha256": "49da7a2fcea9b261c5f703a529af038835c9e616fb61b55452cab68d43511c17",
+        "built_on": [
+          "lean-claim:55eed1c80079850e"
+        ],
+        "status": "paradoxical",
+        "resolved": false,
+        "note": "names a claim that does not yet have a proof sha or build tuple; the ordinal is null until a witness resolves it"
+      }
+    ],
+    "blocked": [],
+    "retargeted": [
+      {
+        "from": "lean-target:bd506b7d6d9fec8d",
+        "to": "lean-target:7789a89f6451adaa",
+        "changes": [
+          {
+            "parent": "lean-target:69e6f0f20f958fef",
+            "claim": "lean-claim:55eed1c80079850e"
+          }
+        ]
+      }
+    ],
+    "resolved": [
+      "lean-target:69e6f0f20f958fef"
+    ],
+    "claimed": [
+      "lean-claim:55eed1c80079850e"
+    ],
+    "note": "the next list is already retargeted on claims; a peer does not need the reverse plan"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "targets": [
+    {
+      "address": "lean-target:2b9dde22896e6b68",
+      "module": "PeerTheorem",
+      "theorem": "peer_mul_comm",
+      "statement": "(a b : Nat) : a * b = b * a",
+      "statement_sha256": "b30e6d0da7660f1735b332cca47671a719cad8468666038fd5acd2c64b429f63",
+      "built_on": [],
+      "status": "paradoxical",
+      "resolved": false,
+      "note": "names a claim that does not yet have a proof sha or build tuple; the ordinal is null until a witness resolves it"
+    }
+  ],
+  "collection": {
+    "id": "lean-targets:33cb4a5b38d72a2c",
+    "name": "nanopi-targets",
+    "owner": "nanopi",
+    "purpose": "a peer's open target",
+    "snapshot": "2026-12-11T08:05:52Z",
+    "rule": "a set of paradoxical target addresses carried together at one snapshot",
+    "may_be_empty": false,
+    "count": 1
+  }
+}

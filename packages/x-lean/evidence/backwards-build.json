@@ -1,0 +1,170 @@
+{
+  "date": "2026-12-11",
+  "backwards": {
+    "ok": true,
+    "status": "hypothetical",
+    "goal": {
+      "address": "lean-target:cb659ecffb3581a9",
+      "module": "PeerTheorem",
+      "theorem": "peer_mul_comm_assoc",
+      "statement": "(a b c : Nat) : a * b * c = b * a * c",
+      "statement_sha256": "cb6c55c5c4edc147d2a4a7065619e5126b61d2f6f814472fddb3b0e5b956e7a1",
+      "built_on": [
+        "lean-target:2b9dde22896e6b68"
+      ],
+      "status": "paradoxical",
+      "resolved": false,
+      "note": "names a claim that does not yet have a proof sha or build tuple; the ordinal is null until a witness resolves it"
+    },
+    "hypotheticals": [
+      {
+        "address": "lean-target:2b9dde22896e6b68",
+        "module": "PeerTheorem",
+        "theorem": "peer_mul_comm",
+        "statement": "(a b : Nat) : a * b = b * a",
+        "statement_sha256": "b30e6d0da7660f1735b332cca47671a719cad8468666038fd5acd2c64b429f63",
+        "built_on": [],
+        "status": "paradoxical",
+        "resolved": false,
+        "note": "names a claim that does not yet have a proof sha or build tuple; the ordinal is null until a witness resolves it"
+      }
+    ],
+    "assumes": [
+      "lean-target:2b9dde22896e6b68"
+    ],
+    "edges": [
+      {
+        "kind": "composes",
+        "from": "lean-target:cb659ecffb3581a9",
+        "to": "lean-target:2b9dde22896e6b68"
+      }
+    ],
+    "reverse_order": [
+      "lean-target:cb659ecffb3581a9",
+      "lean-target:2b9dde22896e6b68"
+    ],
+    "forward_order": [
+      "lean-target:2b9dde22896e6b68",
+      "lean-target:cb659ecffb3581a9"
+    ],
+    "note": "run backwards first: the goal names the hypotheticals it assumes; the forward order is what must be built to discharge them"
+  },
+  "original_goal": "lean-target:cb659ecffb3581a9",
+  "hypothetical": {
+    "address": "lean-target:2b9dde22896e6b68",
+    "module": "PeerTheorem",
+    "theorem": "peer_mul_comm",
+    "statement": "(a b : Nat) : a * b = b * a",
+    "statement_sha256": "b30e6d0da7660f1735b332cca47671a719cad8468666038fd5acd2c64b429f63",
+    "built_on": [],
+    "status": "paradoxical",
+    "resolved": false,
+    "note": "names a claim that does not yet have a proof sha or build tuple; the ordinal is null until a witness resolves it"
+  },
+  "hypothetical_claim": {
+    "address": "lean-claim:fd47ea4f05f8d02f",
+    "module": "PeerTheorem",
+    "theorem": "peer_mul_comm",
+    "statement": "(a b : Nat) : a * b = b * a",
+    "statement_sha256": "b30e6d0da7660f1735b332cca47671a719cad8468666038fd5acd2c64b429f63",
+    "proof_fingerprint": "c0b07691e9ef1cecc15bfc4aa2c06593e4024fd0a18e71f8983a41ff8339f208",
+    "olean_sha256": "30649ee25016aa1b302a8bececc83442b1e2d2ca28bcd1302760c45258dd02d6",
+    "platform": "aarch64-unknown-linux-gnu",
+    "sorries": 0,
+    "axioms": [],
+    "built_on": [],
+    "resolves": "lean-target:2b9dde22896e6b68",
+    "ordinal": "null -> witnessNull",
+    "full": true,
+    "reason": "statement, no sorry, standard axioms"
+  },
+  "retargeted_goal": {
+    "address": "lean-target:339cf613f68af0c4",
+    "module": "PeerTheorem",
+    "theorem": "peer_mul_comm_assoc",
+    "statement": "(a b c : Nat) : a * b * c = b * a * c",
+    "statement_sha256": "cb6c55c5c4edc147d2a4a7065619e5126b61d2f6f814472fddb3b0e5b956e7a1",
+    "built_on": [
+      "lean-claim:fd47ea4f05f8d02f"
+    ],
+    "status": "paradoxical",
+    "resolved": false,
+    "note": "names a claim that does not yet have a proof sha or build tuple; the ordinal is null until a witness resolves it"
+  },
+  "goal_claim": {
+    "address": "lean-claim:32474be924edc46f",
+    "module": "PeerTheorem",
+    "theorem": "peer_mul_comm_assoc",
+    "statement": "(a b c : Nat) : a * b * c = b * a * c",
+    "statement_sha256": "cb6c55c5c4edc147d2a4a7065619e5126b61d2f6f814472fddb3b0e5b956e7a1",
+    "proof_fingerprint": "0f5bee97e6c36fea1b1415333b11da781ccc91bcec19440d790f179db48b6e69",
+    "olean_sha256": "5db03fc040d9da1b499de2556de3e4f2de1cf5ddf64eeecae75a3aa54bf6694c",
+    "platform": "x86_64-unknown-linux-gnu",
+    "sorries": 0,
+    "axioms": [],
+    "built_on": [
+      "lean-claim:fd47ea4f05f8d02f"
+    ],
+    "resolves": "lean-target:339cf613f68af0c4",
+    "ordinal": "null -> witnessNull",
+    "full": true,
+    "reason": "statement, no sorry, standard axioms"
+  },
+  "isotopes": {
+    "H": "lean-isotope:858fbcc0190ad2fd",
+    "G": "lean-isotope:3308b82b410542a4"
+  },
+  "schedule": {
+    "final": {
+      "ok": true,
+      "ready": [],
+      "blocked": [],
+      "resolved": [
+        "lean-claim:32474be924edc46f",
+        "lean-claim:fd47ea4f05f8d02f",
+        "lean-target:2b9dde22896e6b68",
+        "lean-target:339cf613f68af0c4"
+      ],
+      "cycles": [],
+      "sections": [
+        {
+          "rank": 0,
+          "key": "rank:0",
+          "targets": [
+            "lean-target:2b9dde22896e6b68"
+          ]
+        },
+        {
+          "rank": 1,
+          "key": "rank:1",
+          "targets": [
+            "lean-target:339cf613f68af0c4"
+          ]
+        }
+      ],
+      "assignments": {
+        "Valeries-Mac-Studio.local": []
+      },
+      "ranks": {
+        "lean-target:2b9dde22896e6b68": 0,
+        "lean-target:339cf613f68af0c4": 1
+      },
+      "max_parallel": 10
+    }
+  },
+  "counts": {
+    "witnesses": 0,
+    "mirrors": 0,
+    "identical_mirrors": 0,
+    "isotopes": 8,
+    "signed_isotopes": 8,
+    "targets": 3,
+    "open_targets": 0
+  },
+  "resolved": {
+    "H": 0,
+    "G": 0
+  },
+  "verified_G_isotope": true,
+  "note": "the original goal target was built_on the hypothetical target; after H resolved, the goal was retargeted on H's claim, so the plan's address moved"
+}

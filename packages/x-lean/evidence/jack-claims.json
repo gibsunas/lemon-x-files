@@ -1,0 +1,21 @@
+{
+  "host": "jack",
+  "platform": "x86_64-unknown-linux-gnu",
+  "compile_seconds": 3.476,
+  "parent": {
+    "address": "lean-claim:42f634353f5cb1b2",
+    "fingerprint": "0828df92d806def849ec42ff85622d4726e552d9da22fe2aad0859ad4648b0f1",
+    "olean_sha256": "5f114c1cda3af2afe760d5c131d7e7652742e48eed75b051103617f5f8e8b7c4",
+    "full": true
+  },
+  "child": {
+    "address": "lean-claim:ec7c74c38cf150ae",
+    "fingerprint": "a159abe4979d55f66def80bbf3a7a232c1275d01831df52b08ca2b647a29d62e",
+    "olean_sha256": "61cad05cd5f86f06d23b1d96f8a910657fffca93555f4e10b7cf0155653f1a10",
+    "full": true,
+    "built_on": [
+      "lean-claim:42f634353f5cb1b2"
+    ]
+  },
+  "child_moves": true
+}
