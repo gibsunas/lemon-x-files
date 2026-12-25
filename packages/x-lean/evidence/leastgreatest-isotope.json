@@ -1,0 +1,123 @@
+{
+  "date": "2026-12-11",
+  "docs": "https://leanprover-community.github.io/mathlib4_docs/Mathlib/Order/Int/LeastGreatest.html",
+  "local": {
+    "lean": "4.36.0",
+    "mathlib_rev": "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
+  },
+  "module": "Mathlib.Order.Int.LeastGreatest",
+  "claims": [
+    {
+      "address": "lean-claim:fa6e2bd45510eb78",
+      "module": "Mathlib.Order.Int.LeastGreatest",
+      "theorem": "Int.exists_least_of_bdd",
+      "statement": "{P : \u2124 \u2192 Prop} (Hbdd : \u2203 b, \u2200 z, P z \u2192 b \u2264 z) (Hinh : \u2203 z, P z) : \u2203 lb, P lb \u2227 \u2200 z, P z \u2192 lb \u2264 z",
+      "statement_sha256": "b343cce9286f8f6592ae0d54ef20dd249ae0f5bb2579ae61340072115194f0ef",
+      "proof_fingerprint": "a8ec0c3415bfd253255050fd8003707ce89d46987b77e685b82c5d475f125de1",
+      "olean_sha256": "b362ea9f7eac8b93fd8ebee283c02303edb9296dae67bbfd821597946c283d38",
+      "platform": "arm64-apple-darwin24.6.0",
+      "sorries": 0,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "built_on": [],
+      "resolves": "lean-target:901bc79c16ad716e",
+      "ordinal": "null -> witnessNull",
+      "full": true,
+      "reason": "statement, no sorry, standard axioms"
+    },
+    {
+      "address": "lean-claim:a2e7636a9882a2c8",
+      "module": "Mathlib.Order.Int.LeastGreatest",
+      "theorem": "Int.coe_leastOfBdd_eq",
+      "statement": "{P : \u2124 \u2192 Prop} [DecidablePred P] {b b' : \u2124} (Hb : \u2200 z, P z \u2192 b \u2264 z) (Hb' : \u2200 z, P z \u2192 b' \u2264 z) (Hinh : \u2203 z, P z) : (b.leastOfBdd Hb Hinh : \u2124) = b'.leastOfBdd Hb' Hinh",
+      "statement_sha256": "96261f52ac24a5a7d92c3a7d4c257196e50af638a2c94d7a4a66a57f49e12937",
+      "proof_fingerprint": "a8ec0c3415bfd253255050fd8003707ce89d46987b77e685b82c5d475f125de1",
+      "olean_sha256": "b362ea9f7eac8b93fd8ebee283c02303edb9296dae67bbfd821597946c283d38",
+      "platform": "arm64-apple-darwin24.6.0",
+      "sorries": 0,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "built_on": [],
+      "full": true,
+      "reason": "statement, no sorry, standard axioms"
+    }
+  ],
+  "isotope": {
+    "family": "lean-isotope",
+    "module": "Mathlib.Order.Int.LeastGreatest",
+    "theorem": "Int.exists_least_of_bdd",
+    "fingerprint": "a8ec0c3415bfd253255050fd8003707ce89d46987b77e685b82c5d475f125de1",
+    "olean_sha256": "b362ea9f7eac8b93fd8ebee283c02303edb9296dae67bbfd821597946c283d38",
+    "platform": "arm64-apple-darwin24.6.0",
+    "lean_version": "4.36.0",
+    "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
+    "mathlib_rev": "fc4f59e577feb1a4956671bc04ac18aaaf8cd842",
+    "address": "lean-claim:fa6e2bd45510eb78",
+    "built_on": [],
+    "signer": "mac-studio",
+    "id": "lean-isotope:cf48f0a1a08361db",
+    "signature": "cf48f0a1a08361db9b963ac42e12bbddd8ecc713df75da664c48c1a9e1db9c9f",
+    "signed": 1,
+    "created_at": "2026-12-11T07:41:44Z"
+  },
+  "resolve": {
+    "found": 1,
+    "verified": true
+  },
+  "witness": {
+    "module": "Mathlib.Order.Int.LeastGreatest",
+    "source_sha256": "a5a882aa311941f0ada1427bae5e1601dc4259472c05c8bd77ce5cc3e96b7ba6",
+    "toolchain": {
+      "version": "4.36.0",
+      "commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
+      "platform": "arm64-apple-darwin24.6.0",
+      "arch": "arm64",
+      "os": "apple-darwin24.6.0"
+    },
+    "platform": "arm64-apple-darwin24.6.0",
+    "imports": [
+      {
+        "module": "Mathlib.Algebra.Order.Group.OrderIso"
+      },
+      {
+        "module": "Mathlib.Algebra.Ring.Int.Defs"
+      },
+      {
+        "module": "Mathlib.Data.Nat.Find"
+      },
+      {
+        "module": "Mathlib.Order.Bounds.Defs"
+      }
+    ],
+    "fingerprint": "a8ec0c3415bfd253255050fd8003707ce89d46987b77e685b82c5d475f125de1",
+    "olean_sha256": "b362ea9f7eac8b93fd8ebee283c02303edb9296dae67bbfd821597946c283d38",
+    "olean_path": "/Users/dev/projects/lean-42i/.lake/packages/mathlib/.lake/build/lib/lean/Mathlib/Order/Int/LeastGreatest.olean",
+    "node": "Valeries-Mac-Studio.local",
+    "ordinal": null,
+    "speculative": false
+  },
+  "target": {
+    "address": "lean-target:901bc79c16ad716e",
+    "module": "Mathlib.Order.Int.LeastGreatest",
+    "theorem": "Int.exists_least_of_bdd",
+    "statement": "{P : \u2124 \u2192 Prop} (Hbdd : \u2203 b, \u2200 z, P z \u2192 b \u2264 z) (Hinh : \u2203 z, P z) : \u2203 lb, P lb \u2227 \u2200 z, P z \u2192 lb \u2264 z",
+    "statement_sha256": "b343cce9286f8f6592ae0d54ef20dd249ae0f5bb2579ae61340072115194f0ef",
+    "built_on": [],
+    "status": "paradoxical",
+    "resolved": false,
+    "note": "names a claim that does not yet have a proof sha or build tuple; the ordinal is null until a witness resolves it"
+  },
+  "paradox": {
+    "target": "lean-target:901bc79c16ad716e",
+    "claim": "lean-claim:fa6e2bd45510eb78",
+    "relation": "target names the claim before the proof sha/build tuple; the claim resolves the target",
+    "ordinal": "null -> witnessNull",
+    "note": "the target is computable before the module is built; it cannot equal the claim address because the claim includes proof fingerprint, olean hash, platform and built_on"
+  }
+}

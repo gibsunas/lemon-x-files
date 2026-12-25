@@ -1,0 +1,116 @@
+{
+  "date": "2026-12-11",
+  "module": "MirrorPair",
+  "source_sha256": "5bb3eb3132e775917b3570fa16c9786b49ebbaf5886e27246fe02d04475c7fdc",
+  "source": "def mirror_pair : Nat := 42\n\ntheorem mirror_pair_eq : mirror_pair = 42 := rfl\n",
+  "finding": "The artifact hash is identical across arm64 macOS and aarch64 Linux for this module; the fingerprint is platform-scoped. A proof that requires identical witnesses can use the identical artifact; the scheduler records the platform-scoped claims rather than forcing one to be the other.",
+  "measurements": [
+    {
+      "host": "Mac Studio",
+      "access": "local",
+      "platform": "arm64-apple-darwin24.6.0",
+      "lean": {
+        "version": "4.36.0",
+        "commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9"
+      },
+      "nodes": ["local-a", "local-b"],
+      "max_parallel": 2,
+      "fingerprint": "cbc2b02857702f3d6b47bebdeb58c2a7283f8cd4d6b2193d9bb45c64bea2c7a8",
+      "olean_sha256": "423260688dde06d463632689f207d51ab11edde537cd13d6e27cafe54d3a9bdf",
+      "mirror": "identical",
+      "proof_ready": true,
+      "ledger": {
+        "witnesses": 2,
+        "mirrors": 1,
+        "identical_mirrors": 1
+      }
+    },
+    {
+      "host": "NanoPi-R5S",
+      "access": "jump via jack",
+      "platform": "aarch64-unknown-linux-gnu",
+      "lean": {
+        "version": "4.36.0",
+        "commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9"
+      },
+      "nodes": ["nanopi-a", "nanopi-b"],
+      "nproc": 4,
+      "max_parallel": 2,
+      "fingerprint": "b4277bff3cd08e0bbe059a2ac6eef829ef0d075f07e6dd84ac3aaf8cbcf10119",
+      "olean_sha256": "423260688dde06d463632689f207d51ab11edde537cd13d6e27cafe54d3a9bdf",
+      "mirror": "identical",
+      "proof_ready": true,
+      "ledger": {
+        "witnesses": 2,
+        "mirrors": 1,
+        "identical_mirrors": 1
+      }
+    }
+  ],
+  "streamed_cache": {
+    "date": "2026-12-11",
+    "from": "Mac Studio",
+    "to": "NanoPi-R5S",
+    "transport": "newline-delimited JSON events over the ssh path via jack; no LAN bind",
+    "artifact": "Statements.olean",
+    "artifact_sha256": "f8e0aed3c2d69390b6dd3bb24e13aa25e043a02ca42f021e3f6e4ec8b57fd6b1",
+    "artifact_size": 20800,
+    "probe": "NanoProbe",
+    "probe_source_sha256": "98bd487be6d3a31da5b5397c7a23b52ed306aea0ca5990b889120e289113fda9",
+    "local": {
+      "node": "mac-studio",
+      "platform": "arm64-apple-darwin24.6.0",
+      "fingerprint": "906efcaffd5846c2377915439a5e14998771f401004b493237a87496bfd8ff8f",
+      "olean_sha256": "57835adcfe96d4e7948c07a81bcb3755c83c3a3564ad95c217c8186c0031f0f6"
+    },
+    "remote": {
+      "node": "nanopi",
+      "platform": "aarch64-unknown-linux-gnu",
+      "fingerprint": "db23c70feddcc92de2d12b85711b3c418263a4640da6deb0256fed9cb02519ba",
+      "olean_sha256": "57835adcfe96d4e7948c07a81bcb3755c83c3a3564ad95c217c8186c0031f0f6"
+    },
+    "mirror": {
+      "artifact_identical": true,
+      "identical": false
+    },
+    "identity": {
+      "artifact_ready": true,
+      "proof_ready": false
+    },
+    "ledger": {
+      "witnesses": 2,
+      "mirrors": 1,
+      "identical_mirrors": 0
+    }
+  },
+  "streamed_batch": {
+    "date": "2026-12-11",
+    "collection": "lean-batch:65c8aa4b0543de93",
+    "owner": "mac-studio",
+    "entries": [
+      {
+        "module": "Statements",
+        "olean_sha256": "f8e0aed3c2d69390b6dd3bb24e13aa25e043a02ca42f021e3f6e4ec8b57fd6b1",
+        "size": 20800
+      },
+      {
+        "module": "BuildAid.D4",
+        "olean_sha256": "afdc93668c11ac0a156d0aa6b927c51aad17fde0a558c192780fcc269b47ad89",
+        "size": 2336
+      }
+    ],
+    "probe": "NanoProbe",
+    "probe_olean_sha256": "57835adcfe96d4e7948c07a81bcb3755c83c3a3564ad95c217c8186c0031f0f6",
+    "local_fingerprint": "906efcaffd5846c2377915439a5e14998771f401004b493237a87496bfd8ff8f",
+    "remote_fingerprint": "db23c70feddcc92de2d12b85711b3c418263a4640da6deb0256fed9cb02519ba",
+    "artifact_identical": true,
+    "identical": false,
+    "artifact_ready": true,
+    "proof_ready": false,
+    "ledger": {
+      "witnesses": 2,
+      "mirrors": 1,
+      "identical_mirrors": 0
+    }
+  }
+}

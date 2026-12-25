@@ -1,0 +1,120 @@
+{
+  "date": "2026-12-11",
+  "plan": {
+    "ok": true,
+    "status": "hypothetical",
+    "goal": {
+      "address": "lean-target:8f4c71ee337800d3",
+      "module": "FortyTwoI.Analytic",
+      "theorem": "riemann_invariance_42i",
+      "statement": "\u2200 s : \u2102, riemannZeta s = 0 \u2192 s \u2260 1 \u2192 0 < s.re \u2192 s.re < 1 \u2192 s.re = 1/2",
+      "statement_sha256": "ac7a02d80214fbd7338a04201d37fa726a6ccb9307f87c338eef3573be91acde",
+      "built_on": [
+        "lean-target:0d3e30795f06a70d",
+        "lean-target:d85d27bcb097d775"
+      ],
+      "status": "paradoxical",
+      "resolved": false,
+      "note": "names a claim that does not yet have a proof sha or build tuple; the ordinal is null until a witness resolves it"
+    },
+    "hypotheticals": [
+      {
+        "address": "lean-target:d85d27bcb097d775",
+        "module": "FortyTwoI.Analytic",
+        "theorem": "H_pos_sign",
+        "statement": "\u2200 s : \u2102, NontrivialZero s \u2192 1/2 \u2264 s.re",
+        "statement_sha256": "651f611576b0064618a443db21255d3d79b3aca8cf3abee1bcc621fd60a26cb6",
+        "built_on": [],
+        "status": "paradoxical",
+        "resolved": false,
+        "note": "names a claim that does not yet have a proof sha or build tuple; the ordinal is null until a witness resolves it"
+      },
+      {
+        "address": "lean-target:0d3e30795f06a70d",
+        "module": "FortyTwoI.Analytic",
+        "theorem": "H_zero_symmetry",
+        "statement": "\u2200 s : \u2102, NontrivialZero s \u2192 NontrivialZero (1 - s)",
+        "statement_sha256": "bd2d705ee59f2f6c1dd426b2e6fba6b66aaa62f4e36020d0d43b08dd90f04fbd",
+        "built_on": [],
+        "status": "paradoxical",
+        "resolved": false,
+        "note": "names a claim that does not yet have a proof sha or build tuple; the ordinal is null until a witness resolves it"
+      }
+    ],
+    "assumes": [
+      "lean-target:0d3e30795f06a70d",
+      "lean-target:d85d27bcb097d775"
+    ],
+    "edges": [
+      {
+        "kind": "composes",
+        "from": "lean-target:8f4c71ee337800d3",
+        "to": "lean-target:d85d27bcb097d775"
+      },
+      {
+        "kind": "composes",
+        "from": "lean-target:8f4c71ee337800d3",
+        "to": "lean-target:0d3e30795f06a70d"
+      }
+    ],
+    "reverse_order": [
+      "lean-target:8f4c71ee337800d3",
+      "lean-target:0d3e30795f06a70d",
+      "lean-target:d85d27bcb097d775"
+    ],
+    "forward_order": [
+      "lean-target:d85d27bcb097d775",
+      "lean-target:0d3e30795f06a70d",
+      "lean-target:8f4c71ee337800d3"
+    ],
+    "note": "run backwards first: the goal names the hypotheticals it assumes; the forward order is what must be built to discharge them"
+  },
+  "schedule": {
+    "ok": true,
+    "ready": [
+      "lean-target:0d3e30795f06a70d",
+      "lean-target:d85d27bcb097d775"
+    ],
+    "blocked": [
+      {
+        "target": "lean-target:8f4c71ee337800d3",
+        "missing": [
+          "lean-target:0d3e30795f06a70d",
+          "lean-target:d85d27bcb097d775"
+        ]
+      }
+    ],
+    "resolved": [],
+    "cycles": [],
+    "sections": [
+      {
+        "rank": 0,
+        "key": "rank:0",
+        "targets": [
+          "lean-target:d85d27bcb097d775",
+          "lean-target:0d3e30795f06a70d"
+        ]
+      },
+      {
+        "rank": 1,
+        "key": "rank:1",
+        "targets": [
+          "lean-target:8f4c71ee337800d3"
+        ]
+      }
+    ],
+    "assignments": {
+      "Valeries-Mac-Studio.local": [
+        "lean-target:0d3e30795f06a70d",
+        "lean-target:d85d27bcb097d775"
+      ]
+    },
+    "ranks": {
+      "lean-target:0d3e30795f06a70d": 0,
+      "lean-target:8f4c71ee337800d3": 1,
+      "lean-target:d85d27bcb097d775": 0
+    },
+    "max_parallel": 10
+  },
+  "note": "conditional plan only; no proof of the goal and no claim that h_pos_sign is discharged"
+}

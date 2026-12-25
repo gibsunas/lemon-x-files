@@ -1,0 +1,333 @@
+{
+  "name": "x-lean",
+  "version": 1,
+  "source": "one Lean toolchain on one node, exposed as a compile agent; the cluster owns the ordinal, not the node",
+  "tools": [
+    {
+      "name": "lean.status",
+      "description": "Node identity, Lean toolchain version, commit and native platform (OS/CPU), work and store roots, maximum concurrent compiles (max_parallel), current in_flight count, and the served tools. Read-only.",
+      "inputSchema": {"type": "object", "properties": {}}
+    },
+    {
+      "name": "lean.plan",
+      "description": "Given requested modules, import edges and the witnesses already held, return the topological ranks, the ready frontier, a critical path, per-node assignments, and which modules each node may build now versus only plan. A node with the import closure may jump ahead; a node without it reserves the work without claiming a witness.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "modules": {"type": "array", "items": {"type": "string"}, "description": "module names in the request, e.g. [\"FortyTwoI.Basic\"]"},
+          "edges": {"type": "array", "items": {"type": "object"}, "description": "[{module, imports:[module]}] when the caller knows the graph before any witness exists"},
+          "witnesses": {"type": "array", "items": {"type": "object"}, "description": "witnesses already held by the cluster"},
+          "nodes": {"type": "array", "items": {"type": "string"}, "description": "node names to assign; default this node"},
+          "node_cache": {"type": "object", "description": "{node: [module]} already present in that node's store"},
+          "target_platform": {"type": "string", "description": "the platform the caller wants; default this node's native platform"},
+          "node_platforms": {"type": "object", "description": "{node: platform} for each node; a node on another platform is a farm candidate and its artifact is foreign"}
+        }
+      }
+    },
+    {
+      "name": "lean.compile",
+      "description": "Build one Lean module, the smallest request Lean understands. Writes the source and the olean only under the node's work root, materialises the declared import closure into a LEAN_PATH store, verifies each import hash, and returns a witness with source hash, Merkle fingerprint and olean hash. Refuses on toolchain mismatch, a missing import, or an import hash mismatch.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "module": {"type": "string", "description": "Lean module name, e.g. FortyTwoI.Basic"},
+          "source": {"type": "string", "description": "module source; exactly one of source or source_path is required"},
+          "source_path": {"type": "string", "description": "path to the .lean source; read, never written"},
+          "root": {"type": "string", "description": "optional package root for the caller's own layout; compile still uses a sandbox root"},
+          "imports": {"type": "array", "items": {"type": "object"}, "description": "[{module, olean_sha256, path?}] the import closure; every hash is verified"},
+          "store": {"type": "string", "description": "directory holding the import oleans; default the node store"},
+          "lean_path": {"type": "array", "items": {"type": "string"}, "description": "extra LEAN_PATH entries, e.g. a workspace's .lake/build/lib/lean"},
+          "toolchain": {"type": "object", "description": "{version, commit, platform, arch, os} the caller expects; a version/commit mismatch is TOOLCHAIN_MISMATCH, a platform/arch/OS mismatch is PLATFORM_MISMATCH, and neither is built"},
+          "mode": {"type": "string", "enum": ["build", "check", "speculate"], "description": "build emits an olean; check only diagnoses; speculate marks the witness speculative"},
+          "speculative": {"type": "boolean", "description": "mark the witness as built ahead of the canonical order"},
+          "hypothetical": {"type": "boolean", "description": "mark the witness as compiled against a shim; it is planning evidence until the shim is discharged"},
+          "timeout": {"type": "number", "description": "seconds, (0, 900]; default 120"}
+        },
+        "required": ["module"]
+      }
+    },
+    {
+      "name": "lean.link",
+      "description": "Copy verified witnesses into a LEAN_PATH store, one olean per module path, and write links.json. Verifies every artifact hash, refuses a different artifact at the same module, and reports imports that are not in the destination. The linked store is what another node's compile reads.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "witnesses": {"type": "array", "items": {"type": "object"}, "description": "witnesses to link; each needs olean_path and olean_sha256"},
+          "dest": {"type": "string", "description": "absolute destination store; must be under an allowed root"},
+          "hardlink": {"type": "boolean", "description": "try a hardlink before a copy; default false"},
+          "target_platform": {"type": "string", "description": "the platform the destination store is for; default this node's native platform"},
+          "allow_foreign": {"type": "boolean", "description": "link an artifact built for another platform as a declared graft; default false refuses it with PLATFORM_MISMATCH"}
+        },
+        "required": ["witnesses"]
+      }
+    },
+    {
+      "name": "lean.adopt",
+      "description": "Turn an already-built artifact into a witness for a known run: verify the olean and source, record the artifact's own toolchain (which may differ from this node's Lean), and compute the Merkle fingerprint a compile would. This is the bridge from a build tree to a claim.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "module": {"type": "string"},
+          "source_path": {"type": "string"},
+          "olean_path": {"type": "string"},
+          "olean_sha256": {"type": "string"},
+          "toolchain": {"type": "object", "description": "{version, commit, platform, arch, os} of the artifact"},
+          "imports": {"type": "array", "items": {"type": "object"}},
+          "node": {"type": "string"}
+        },
+        "required": ["module", "olean_path", "toolchain"]
+      }
+    },
+    {
+      "name": "lean.target",
+      "description": "The address a claim has before it exists: computed from module, theorem, statement and parent addresses, but not the proof fingerprint, olean hash or toolchain. It is the paradoxical/`null` position; a later lean.claim with resolves equal to this address is the `witnessNull` that resolves it.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "module": {"type": "string"},
+          "theorem": {"type": "string"},
+          "statement": {"type": "string"},
+          "built_on": {"type": "array", "items": {"type": "string"}}
+        },
+        "required": ["module", "theorem", "statement"]
+      }
+    },
+    {
+      "name": "lean.targets",
+      "description": "Package unresolved targets as a le.stalk collection a peer node can collect and build: target addresses, composes edges to their built_on parents, and a BOM whose runtime and artifacts are unverified. Duplicate target addresses are recorded, not silently dropped.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {"type": "string"},
+          "owner": {"type": "string"},
+          "purpose": {"type": "string"},
+          "snapshot": {"type": "string"},
+          "targets": {"type": "array", "items": {"type": "object"}, "description": "[{module, theorem, statement, built_on}]"}
+        },
+        "required": ["targets"]
+      }
+    },
+    {
+      "name": "lean.index",
+      "description": "Index modules as le.stalk pointers without compiling. A pointer is virtual until an olean hash is supplied; the index records module, source hash and imports so a peer can plan and shard the tree without the artifacts.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {"type": "string"},
+          "owner": {"type": "string"},
+          "snapshot": {"type": "string"},
+          "modules": {"type": "array", "items": {"type": "object"}, "description": "[{module, source_sha256?, olean_sha256?, status?: virtual|shim|witnessed, shim?, imports:[{module, olean_sha256?, fingerprint?, status?, shim?}]}]"}
+        },
+        "required": ["modules"]
+      }
+    },
+    {
+      "name": "lean.shard",
+      "description": "Split an indexed pointer set across nodes. A cross-shard import is a boundary pointer: virtual blocks its dependents, shim makes them hypothetical, witnessed is a copy to fill. assignment can force {module: shard-index}.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "pointers": {"type": "array", "items": {"type": "object"}},
+          "nodes": {"type": "array", "items": {"type": "string"}},
+          "by": {"type": "string", "enum": ["hash", "namespace"], "description": "default hash"},
+          "external": {"type": "array", "items": {"type": "string"}, "description": "imports known to be available outside the index (Mathlib, core); any other unindexed import becomes a virtual boundary pointer"},
+          "assignment": {"type": "object", "description": "{module: shard-index} to force a split"}
+        },
+        "required": ["pointers"]
+      }
+    },
+    {
+      "name": "lean.shim",
+      "description": "Compile an interface shim for a module that is not yet proved: real Lean source made of axiom/opaque declarations. Dependents can compile against the shim, but they are hypothetical until the real module discharges it.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "module": {"type": "string"},
+          "source": {"type": "string", "description": "interface source (axiom/opaque declarations)"},
+          "imports": {"type": "array", "items": {"type": "object"}},
+          "target": {"type": "string", "description": "optional lean.target this shim stands in for"},
+          "store": {"type": "string"},
+          "lean_path": {"type": "array", "items": {"type": "string"}},
+          "timeout": {"type": "number"}
+        },
+        "required": ["module", "source"]
+      }
+    },
+    {
+      "name": "lean.fanout",
+      "description": "Plan a fan-out build with real modules and shims: real_ready, hypothetical (a shim is in the closure), blocked, and the discharge_order for the shim proofs.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "modules": {"type": "array", "items": {"type": "string"}},
+          "edges": {"type": "array", "items": {"type": "object"}},
+          "witnesses": {"type": "array", "items": {"type": "object"}},
+          "real": {"type": "array", "items": {"type": "string"}},
+          "shims": {"type": "array", "items": {"type": "string"}},
+          "external": {"type": "array", "items": {"type": "string"}, "description": "imports available outside the graph (Mathlib, core); any other unindexed import is blocked"}
+        }
+      }
+    },
+    {
+      "name": "lean.merge",
+      "description": "Merge target collections from several peers, deduping by target address. A repeated address with the same fields is a recorded duplicate; the same address with different fields is a conflict. Returns one merged collection with edges, BOM, and the source collections.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {"type": "string"},
+          "owner": {"type": "string"},
+          "purpose": {"type": "string"},
+          "snapshot": {"type": "string"},
+          "collections": {"type": "array", "items": {"type": "object"}}
+        },
+        "required": ["collections"]
+      }
+    },
+    {
+      "name": "lean.schedule",
+      "description": "Schedule witness builds for targets collected from peers. A target is ready when every address it built_on is resolved; otherwise it is blocked with the missing parents named. Groups targets by rank or built_on closure and assigns ready work to nodes within max_parallel.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "targets": {"type": "array", "items": {"type": "object"}, "description": "targets with address, built_on, optional resolved_by"},
+          "resolved": {"type": "array", "items": {"type": "string"}, "description": "addresses already resolved outside the target list"},
+          "nodes": {"type": "array", "items": {"type": "string"}},
+          "by": {"type": "string", "enum": ["rank", "closure"], "description": "default rank"}
+        },
+        "required": ["targets"]
+      }
+    },
+    {
+      "name": "lean.backwards",
+      "description": "Start from a goal, insert hypothetical targets for the lemmas it assumes, and return the reverse order (goal first) and forward order (roots first). This is a conditional plan, not a claim: the goal is a target with hypothetical parents, null until they are witnessed.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "goal": {"type": "object", "description": "{module, theorem, statement, built_on?}"},
+          "hypotheticals": {"type": "array", "items": {"type": "object"}, "description": "[{module, theorem, statement, built_on?}] the lemmas the goal assumes"}
+        },
+        "required": ["goal", "hypotheticals"]
+      }
+    },
+    {
+      "name": "lean.resume",
+      "description": "Resume a target trajectory: when a hypothetical target becomes a claim, rewrite the child's built_on from the target to the claim, recompute the child target address, and return the next targets a peer can pick up without replaying the reverse plan.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "targets": {"type": "array", "items": {"type": "object"}, "description": "targets with address, built_on, optional resolved_by"},
+          "resolved": {"type": "array", "items": {"type": "string"}, "description": "claims already resolved outside the target list"}
+        },
+        "required": ["targets"]
+      }
+    },
+    {
+      "name": "lean.claim",
+      "description": "Turn a module witness into a theorem claim address other stalks can build on. The address is content-addressed over module, theorem, statement hash, proof fingerprint, olean hash, platform and the built_on addresses. full is true only when the statement is present, sorries is 0, and every axiom is one of propext, Classical.choice or Quot.sound.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "module": {"type": "string"},
+          "theorem": {"type": "string"},
+          "statement": {"type": "string"},
+          "proof_fingerprint": {"type": "string"},
+          "olean_sha256": {"type": "string"},
+          "platform": {"type": "string"},
+          "sorries": {"type": "integer"},
+          "axioms": {"type": "array", "items": {"type": "string"}},
+          "built_on": {"type": "array", "items": {"type": "string"}, "description": "claim addresses this claim builds on"},
+          "resolves": {"type": "string", "description": "a lean.target address this claim resolves; refused if it does not match the statement and built_on"}
+        },
+        "required": ["module", "theorem"]
+      }
+    },
+    {
+      "name": "lean.sections",
+      "description": "Group a known run's modules by what they lean on, so verifications are organized like-with-like. by=closure groups modules with the same transitive import closure; by=rank groups them by topological layer. Each group reports its modules, the already witnessed ones, the missing ones, platforms, direct imports and min rank.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "modules": {"type": "array", "items": {"type": "string"}},
+          "edges": {"type": "array", "items": {"type": "object"}, "description": "[{module, imports:[module]}]"},
+          "witnesses": {"type": "array", "items": {"type": "object"}},
+          "by": {"type": "string", "enum": ["closure", "rank"], "description": "default closure"}
+        }
+      }
+    },
+    {
+      "name": "lean.batch",
+      "description": "Package streamed artifacts as a le.stalk collection: a snapshot, the entries, the edges (composes for imports, graft for a foreign platform with its artifact hash as the claim), and a three-layer bill of materials. A batch with no entries is refused; two different hashes for one module are a conflict.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {"type": "string", "description": "the batch name"},
+          "owner": {"type": "string", "description": "who owns the collection; default this node"},
+          "purpose": {"type": "string", "description": "why the set exists"},
+          "snapshot": {"type": "string", "description": "the snapshot label; default now"},
+          "entries": {
+            "type": "array",
+            "items": {"type": "object"},
+            "description": "[{module, olean_sha256, size, platform, imports:[{module, fingerprint}]}]"
+          }
+        },
+        "required": ["entries"]
+      }
+    },
+    {
+      "name": "lean.cache",
+      "description": "Artifact lifecycle: spill a verified olean into the content-addressed store, evict the local copy after its hash verifies, and rehydrate a module or closure for a restarted build. The local work/store roots are a cache; the ledger keeps module -> sha -> locator.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {"type": "string", "enum": ["put", "get", "evict", "pin", "unpin", "list", "status"]},
+          "witness": {"type": "object", "description": "put: the witness whose olean_sha256 gates the spill"},
+          "path": {"type": "string", "description": "put: source olean path; default witness.olean_path"},
+          "olean_sha256": {"type": "string", "description": "get/evict/pin/unpin: content address"},
+          "module": {"type": "string"},
+          "modules": {"type": "array", "items": {"type": "string"}, "description": "get: rehydrate a closure"},
+          "fingerprint": {"type": "string"},
+          "platform": {"type": "string"},
+          "dest": {"type": "string", "description": "get: destination directory; default the node store"},
+          "state": {"type": "string", "enum": ["cold", "local"], "description": "list: filter"},
+          "evict": {"type": "boolean", "description": "put: remove the local source after the CAS copy verifies"},
+          "verified": {"type": "boolean", "description": "put: mark the artifact as claimed/witnessed"},
+          "pinned": {"type": "boolean", "description": "put: pin the artifact against eviction"},
+          "force": {"type": "boolean", "description": "evict: ignore the pin"},
+          "limit": {"type": "number"}
+        },
+        "required": ["action"]
+      }
+    },
+    {
+      "name": "lean.reassemble",
+      "description": "Union partial witnesses from several nodes, record the mirror group per module, sort by topological rank, and surface gaps, divergent claims, artifact conflicts, orphaned internal imports and external imports. The scheduler records mirror identity but does not force it: a module built natively and on a farmed platform keeps both claims, chooses the target platform's witness, and reports the other as an alternative. A proof that requires identical witnesses sets require_identical and is refused with MODULE_DIVERGENT when the mirror is not identical.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "modules": {"type": "array", "items": {"type": "string"}, "description": "the whole request; default the union of the witnesses"},
+          "witnesses": {"type": "array", "items": {"type": "object"}, "description": "partials returned by lean.compile on each node"},
+          "edges": {"type": "array", "items": {"type": "object"}, "description": "[{module, imports:[module]}] to fill a graph before every witness exists"},
+          "target_platform": {"type": "string", "description": "the platform the caller needs; a witness on another platform is reported as foreign, not as a gap"},
+          "require_identical": {"type": "boolean", "description": "a proof boundary: refuse when a requested module's mirror group is not one fingerprint and one olean hash; the scheduler default records the group without forcing it"},
+          "require_artifact_identical": {"type": "boolean", "description": "a weaker proof boundary: refuse when the requested modules do not have one olean hash, even if their platform-scoped fingerprints differ"}
+        }
+      }
+    },
+    {
+      "name": "lean.speculate",
+      "description": "What this node can build ahead right now, and what it can only plan. build_now means the import closure is witnessed or already local; plan means the work is reserved but the node must not claim a witness. A node on another platform is reported as a farm candidate with a foreign artifact.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "modules": {"type": "array", "items": {"type": "string"}},
+          "edges": {"type": "array", "items": {"type": "object"}},
+          "witnesses": {"type": "array", "items": {"type": "object"}},
+          "node": {"type": "string", "description": "default this node"},
+          "node_cache": {"type": "object", "description": "{node: [module]} already present locally"},
+          "target_platform": {"type": "string", "description": "the platform the caller wants; default this node's native platform"},
+          "node_platforms": {"type": "object", "description": "{node: platform}; foreign nodes are reported as farm candidates"}
+        }
+      }
+    }
+  ]
+}

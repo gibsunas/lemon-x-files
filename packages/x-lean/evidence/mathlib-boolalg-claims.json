@@ -1,0 +1,154 @@
+{
+  "collection": {
+    "id": "lean-claim-batch:mathlib-boolalg-112f6dd1b7ff6794",
+    "name": "mathlib-boolalg-claims",
+    "owner": "mac-studio",
+    "purpose": "verify existing Mathlib.Order.Category.BoolAlg theorems and build a child probe on BoolAlg.coe_of",
+    "snapshot": "2026-12-11",
+    "rule": "a set of theorem claims carried together at one snapshot",
+    "may_be_empty": false,
+    "count": 3
+  },
+  "source": {
+    "url": "https://leanprover-community.github.io/mathlib4_docs/Mathlib/Order/Category/BoolAlg.html",
+    "lean": "4.36.0",
+    "mathlib_rev": "fc4f59e577feb1a4956671bc04ac18aaaf8cd842",
+    "module": "Mathlib.Order.Category.BoolAlg"
+  },
+  "claims": [
+    {
+      "address": "lean-claim:112f6dd1b7ff6794",
+      "module": "Mathlib.Order.Category.BoolAlg",
+      "theorem": "BoolAlg.coe_of",
+      "statement": "(X : Type u) [BooleanAlgebra X] : \u2191\u21a7X = X",
+      "statement_sha256": "6648ce006e4e81d97d45bd215d93f6baa85820c14af169fbff3bfb715ebf2046",
+      "proof_fingerprint": "891a46172f662bb591cc57cf344a86f7fb5ac377daadf6e88f053c201a0b235c",
+      "olean_sha256": "ee68f24804dfcb175ed7c5626179bf7d4ac9355bbf3a2a18bdcce22ad276520a",
+      "platform": "arm64-apple-darwin24.6.0",
+      "sorries": 0,
+      "axioms": [],
+      "built_on": [],
+      "full": true,
+      "reason": "statement, no sorry, standard axioms"
+    },
+    {
+      "address": "lean-claim:81ad9c25d7dd5cc4",
+      "module": "Mathlib.Order.Category.BoolAlg",
+      "theorem": "BoolAlg.coe_comp",
+      "statement": "{X Y Z : BoolAlg} {f : X \u27f6 Y} {g : Y \u27f6 Z} : \u21d1(f \u226b g) = \u21d1g \u2218 \u21d1f",
+      "statement_sha256": "cb80915af2b5fc43a6fbb69337a48ca38a5ede8d80dc36bc45c1a182f5d5e013",
+      "proof_fingerprint": "891a46172f662bb591cc57cf344a86f7fb5ac377daadf6e88f053c201a0b235c",
+      "olean_sha256": "ee68f24804dfcb175ed7c5626179bf7d4ac9355bbf3a2a18bdcce22ad276520a",
+      "platform": "arm64-apple-darwin24.6.0",
+      "sorries": 0,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "built_on": [],
+      "full": true,
+      "reason": "statement, no sorry, standard axioms"
+    },
+    {
+      "address": "lean-claim:0cf7c6c3369c90ea",
+      "module": "BoolAlgCoeOfProbe",
+      "theorem": "boolalg_coe_of_probe",
+      "statement": "(X : Type u) [BooleanAlgebra X] : (BoolAlg.of X : Type u) = X",
+      "statement_sha256": "0e951280e6a71a094668ccc4d8b4d33192d84b185966b8028beb4876848eb4fc",
+      "proof_fingerprint": "0966c763c14f9cd521b17e26e13162eb1027a1217ebc3c56d56b5732bdafc79b",
+      "olean_sha256": "128759d578d0edceb5455a2adec7d552013ed6eea5dcf851bfd2f0f25300665e",
+      "platform": "arm64-apple-darwin24.6.0",
+      "sorries": 0,
+      "axioms": [],
+      "built_on": [
+        "lean-claim:112f6dd1b7ff6794"
+      ],
+      "full": true,
+      "reason": "statement, no sorry, standard axioms"
+    }
+  ],
+  "edges": [
+    {
+      "kind": "composes",
+      "from": "lean-claim:0cf7c6c3369c90ea",
+      "to": "lean-claim:112f6dd1b7ff6794"
+    },
+    {
+      "kind": "composes",
+      "from": "lean-claim:112f6dd1b7ff6794",
+      "to": "Mathlib.Order.Category.BoolAlg"
+    },
+    {
+      "kind": "composes",
+      "from": "lean-claim:81ad9c25d7dd5cc4",
+      "to": "Mathlib.Order.Category.BoolAlg"
+    },
+    {
+      "kind": "composes",
+      "from": "lean-claim:0cf7c6c3369c90ea",
+      "to": "BoolAlgCoeOfProbe"
+    }
+  ],
+  "address_moves": {
+    "parent": "lean-claim:112f6dd1b7ff6794",
+    "parent_alt": "lean-claim:d25397bb4ee237fc",
+    "child": "lean-claim:0cf7c6c3369c90ea",
+    "child_alt": "lean-claim:38d31aadbea7d1ed",
+    "child_moves": true
+  },
+  "witness": {
+    "parent": {
+      "module": "Mathlib.Order.Category.BoolAlg",
+      "source_sha256": "fdbc64b249b7ffef8728b8a1999cb21b114b2a707059c103bfb56b4e8f2dbc6e",
+      "toolchain": {
+        "version": "4.36.0",
+        "commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
+        "platform": "arm64-apple-darwin24.6.0",
+        "arch": "arm64",
+        "os": "apple-darwin24.6.0"
+      },
+      "platform": "arm64-apple-darwin24.6.0",
+      "imports": [
+        {
+          "module": "Mathlib.Order.Category.HeytAlg"
+        },
+        {
+          "module": "Mathlib.Order.Hom.CompleteLattice"
+        }
+      ],
+      "fingerprint": "891a46172f662bb591cc57cf344a86f7fb5ac377daadf6e88f053c201a0b235c",
+      "olean_sha256": "ee68f24804dfcb175ed7c5626179bf7d4ac9355bbf3a2a18bdcce22ad276520a",
+      "olean_path": "/Users/dev/projects/lean-42i/.lake/packages/mathlib/.lake/build/lib/lean/Mathlib/Order/Category/BoolAlg.olean",
+      "node": "mac-studio",
+      "ordinal": null,
+      "speculative": false
+    },
+    "child": {
+      "module": "BoolAlgCoeOfProbe",
+      "source_sha256": "351f4ecda18d18580419265a39cc53621a249d49fda9890460aa5524e3b582b0",
+      "toolchain": {
+        "version": "4.36.0",
+        "commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
+        "platform": "arm64-apple-darwin24.6.0",
+        "arch": "arm64",
+        "os": "apple-darwin24.6.0"
+      },
+      "platform": "arm64-apple-darwin24.6.0",
+      "imports": [
+        {
+          "module": "Mathlib.Order.Category.BoolAlg",
+          "fingerprint": "891a46172f662bb591cc57cf344a86f7fb5ac377daadf6e88f053c201a0b235c",
+          "olean_sha256": "ee68f24804dfcb175ed7c5626179bf7d4ac9355bbf3a2a18bdcce22ad276520a"
+        }
+      ],
+      "fingerprint": "0966c763c14f9cd521b17e26e13162eb1027a1217ebc3c56d56b5732bdafc79b",
+      "olean_sha256": "128759d578d0edceb5455a2adec7d552013ed6eea5dcf851bfd2f0f25300665e",
+      "olean_path": "/var/folders/m9/nkvdlg651dv7ppkv8_5_4d940000gr/T/boolalg-claims-c73mgj4r/work/BoolAlgCoeOfProbe-bc311483bb31/out/BoolAlgCoeOfProbe.olean",
+      "node": "mac-studio",
+      "ordinal": null,
+      "speculative": false
+    }
+  },
+  "child_stdout": "boolalg_coe_of_probe.{u} (X : Type u) [BooleanAlgebra X] : \u2191\u21a7X = X\n'boolalg_coe_of_probe' does not depend on any axioms\n"
+}

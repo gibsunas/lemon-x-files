@@ -1,0 +1,190 @@
+{
+  "date": "2026-12-11",
+  "flow": "two peers build roots; the coordinator schedules the child; every claim resolves its target",
+  "targets": [
+    {
+      "address": "lean-target:69e6f0f20f958fef",
+      "module": "PeerTheorem",
+      "theorem": "peer_add_comm",
+      "statement": "(a b : Nat) : a + b = b + a",
+      "statement_sha256": "11ee8510d9d076b3a4fbdf4357560808b65f55876367c363e39e17a03d3287ff",
+      "built_on": [],
+      "status": "paradoxical",
+      "resolved": false,
+      "note": "names a claim that does not yet have a proof sha or build tuple; the ordinal is null until a witness resolves it",
+      "resolved_by": "lean-claim:55eed1c80079850e"
+    },
+    {
+      "address": "lean-target:a4b4c5452ee021f8",
+      "module": "PeerTheorem",
+      "theorem": "peer_add_assoc",
+      "statement": "(a b c : Nat) : a + b + c = a + (b + c)",
+      "statement_sha256": "78eeb3df10896309bde9da4e1bad0d3acbdb8d4f18c279d99aba1d084cd99337",
+      "built_on": [],
+      "status": "paradoxical",
+      "resolved": false,
+      "note": "names a claim that does not yet have a proof sha or build tuple; the ordinal is null until a witness resolves it",
+      "resolved_by": "lean-claim:5922aa891f2226f3"
+    },
+    {
+      "address": "lean-target:8b5f08f4a73ef9ef",
+      "module": "PeerTheorem",
+      "theorem": "peer_add_comm_assoc",
+      "statement": "(a b c : Nat) : a + b + c = b + a + c",
+      "statement_sha256": "49da7a2fcea9b261c5f703a529af038835c9e616fb61b55452cab68d43511c17",
+      "built_on": [
+        "lean-claim:55eed1c80079850e",
+        "lean-claim:5922aa891f2226f3"
+      ],
+      "status": "paradoxical",
+      "resolved": false,
+      "note": "names a claim that does not yet have a proof sha or build tuple; the ordinal is null until a witness resolves it",
+      "resolved_by": "lean-claim:ca0859f19fd842fe"
+    }
+  ],
+  "peers": {
+    "A": {
+      "target": "lean-target:69e6f0f20f958fef",
+      "claim": "lean-claim:55eed1c80079850e",
+      "host": "jack",
+      "isotope": "lean-isotope:01004732d7e56ab2",
+      "seconds": 0.17
+    },
+    "B": {
+      "target": "lean-target:a4b4c5452ee021f8",
+      "claim": "lean-claim:5922aa891f2226f3",
+      "host": "nanopi",
+      "isotope": "lean-isotope:437adcee5b5ccd8d",
+      "seconds": 11.808
+    },
+    "C": {
+      "target": "lean-target:8b5f08f4a73ef9ef",
+      "claim": "lean-claim:ca0859f19fd842fe",
+      "host": "jack",
+      "isotope": "lean-isotope:a24b6574fdd70289",
+      "seconds": 0.173,
+      "built_on": [
+        "lean-claim:55eed1c80079850e",
+        "lean-claim:5922aa891f2226f3"
+      ]
+    }
+  },
+  "schedule": {
+    "initial": {
+      "ok": true,
+      "ready": [
+        "lean-target:69e6f0f20f958fef",
+        "lean-target:a4b4c5452ee021f8"
+      ],
+      "blocked": [],
+      "resolved": [],
+      "cycles": [],
+      "sections": [
+        {
+          "rank": 0,
+          "key": "rank:0",
+          "targets": [
+            "lean-target:69e6f0f20f958fef",
+            "lean-target:a4b4c5452ee021f8"
+          ]
+        }
+      ],
+      "assignments": {
+        "jack": [
+          "lean-target:69e6f0f20f958fef"
+        ],
+        "nanopi": [
+          "lean-target:a4b4c5452ee021f8"
+        ]
+      },
+      "ranks": {
+        "lean-target:69e6f0f20f958fef": 0,
+        "lean-target:a4b4c5452ee021f8": 0
+      },
+      "max_parallel": 10
+    },
+    "mid": {
+      "ok": true,
+      "ready": [
+        "lean-target:8b5f08f4a73ef9ef"
+      ],
+      "blocked": [],
+      "resolved": [
+        "lean-claim:55eed1c80079850e",
+        "lean-claim:5922aa891f2226f3",
+        "lean-target:69e6f0f20f958fef",
+        "lean-target:a4b4c5452ee021f8"
+      ],
+      "cycles": [],
+      "sections": [
+        {
+          "rank": 0,
+          "key": "rank:0",
+          "targets": [
+            "lean-target:69e6f0f20f958fef",
+            "lean-target:a4b4c5452ee021f8",
+            "lean-target:8b5f08f4a73ef9ef"
+          ]
+        }
+      ],
+      "assignments": {
+        "jack": [
+          "lean-target:8b5f08f4a73ef9ef"
+        ],
+        "nanopi": []
+      },
+      "ranks": {
+        "lean-target:69e6f0f20f958fef": 0,
+        "lean-target:8b5f08f4a73ef9ef": 0,
+        "lean-target:a4b4c5452ee021f8": 0
+      },
+      "max_parallel": 10
+    },
+    "final": {
+      "ok": true,
+      "ready": [],
+      "blocked": [],
+      "resolved": [
+        "lean-claim:55eed1c80079850e",
+        "lean-claim:5922aa891f2226f3",
+        "lean-claim:ca0859f19fd842fe",
+        "lean-target:69e6f0f20f958fef",
+        "lean-target:8b5f08f4a73ef9ef",
+        "lean-target:a4b4c5452ee021f8"
+      ],
+      "cycles": [],
+      "sections": [
+        {
+          "rank": 0,
+          "key": "rank:0",
+          "targets": [
+            "lean-target:69e6f0f20f958fef",
+            "lean-target:a4b4c5452ee021f8",
+            "lean-target:8b5f08f4a73ef9ef"
+          ]
+        }
+      ],
+      "assignments": {
+        "jack": [],
+        "nanopi": []
+      },
+      "ranks": {
+        "lean-target:69e6f0f20f958fef": 0,
+        "lean-target:8b5f08f4a73ef9ef": 0,
+        "lean-target:a4b4c5452ee021f8": 0
+      },
+      "max_parallel": 10
+    }
+  },
+  "counts": {
+    "witnesses": 0,
+    "mirrors": 0,
+    "identical_mirrors": 0,
+    "isotopes": 6,
+    "signed_isotopes": 6,
+    "targets": 3,
+    "open_targets": 0
+  },
+  "resolved_c": 1,
+  "verified_c_isotope": true
+}

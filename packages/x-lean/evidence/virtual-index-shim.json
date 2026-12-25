@@ -1,0 +1,250 @@
+{
+  "elapsed_ms": 1263,
+  "fanout": {
+    "blocked": [],
+    "cycles": [],
+    "discharge_order": [
+      "FanoutH"
+    ],
+    "hypothetical": [
+      "FanoutG",
+      "FanoutK"
+    ],
+    "note": "hypothetical builds are planning evidence; discharge the shims before accepting their dependents",
+    "ok": true,
+    "ranks": {
+      "FanoutG": 1,
+      "FanoutH": 0,
+      "FanoutK": 2
+    },
+    "real_ready": [],
+    "shims": [
+      "FanoutH"
+    ]
+  },
+  "hypothetical_build": {
+    "diagnostics": {
+      "errors": 0,
+      "sorries": 0,
+      "warnings": 1
+    },
+    "elapsed_ms": 429,
+    "witness": {
+      "fingerprint": "8e121c5cf86f7aacaf292501b043bb34163210b9623bee49049d2b0a6a940169",
+      "hypothetical": true,
+      "imports": [],
+      "module": "FanoutG",
+      "node": "Valeries-Mac-Studio.local",
+      "olean_path": "/var/folders/m9/nkvdlg651dv7ppkv8_5_4d940000gr/T/x-lean-node/work/FanoutG-c93c6661621e/out/FanoutG.olean",
+      "olean_sha256": "133a4f539538213aad7c652fa59bac568207a59d7a067fafe8bd6991ee115682",
+      "ordinal": null,
+      "platform": "arm64-apple-darwin24.6.0",
+      "source_sha256": "9aaac717d37e97f497ef3f04547cd2b2d2d7b2ca890ca648495c5bf4f750adb8",
+      "speculative": false,
+      "toolchain": {
+        "arch": "arm64",
+        "commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
+        "os": "apple-darwin24.6.0",
+        "platform": "arm64-apple-darwin24.6.0",
+        "version": "4.36.0"
+      }
+    }
+  },
+  "index": {
+    "collection": {
+      "count": 4,
+      "id": "lean-index:f07244f6569cfac8",
+      "may_be_empty": false,
+      "name": "chain-demo",
+      "owner": "mac-studio",
+      "rule": "indexed module pointers at one snapshot",
+      "snapshot": "2026-12-11T21:15:00Z",
+      "virtual": 4
+    },
+    "edges": [
+      {
+        "from": "lean-pointer:877391566b5524a9",
+        "kind": "composes",
+        "to": "A"
+      },
+      {
+        "from": "lean-pointer:8897b37b14c9885d",
+        "kind": "composes",
+        "to": "B"
+      },
+      {
+        "from": "lean-pointer:093719ba566db337",
+        "kind": "composes",
+        "to": "C"
+      }
+    ],
+    "pointers": [
+      {
+        "address": "lean-pointer:eccbe393090fb556",
+        "imports": [],
+        "module": "A",
+        "olean_sha256": null,
+        "source_sha256": null,
+        "status": "virtual"
+      },
+      {
+        "address": "lean-pointer:877391566b5524a9",
+        "imports": [
+          {
+            "module": "A",
+            "status": "virtual"
+          }
+        ],
+        "module": "B",
+        "olean_sha256": null,
+        "source_sha256": null,
+        "status": "virtual"
+      },
+      {
+        "address": "lean-pointer:8897b37b14c9885d",
+        "imports": [
+          {
+            "module": "B",
+            "status": "virtual"
+          }
+        ],
+        "module": "C",
+        "olean_sha256": null,
+        "source_sha256": null,
+        "status": "virtual"
+      },
+      {
+        "address": "lean-pointer:093719ba566db337",
+        "imports": [
+          {
+            "module": "C",
+            "status": "virtual"
+          }
+        ],
+        "module": "D",
+        "olean_sha256": null,
+        "source_sha256": null,
+        "status": "virtual"
+      }
+    ]
+  },
+  "measured_at": "2026-12-11T21:15:02Z",
+  "note": "index and shard use no oleans; the shim is an axiom interface; FanoutG was compiled against it and marked hypothetical; FanoutG/FanoutK remain hypothetical until FanoutH is discharged",
+  "reassemble": {
+    "collections": {
+      "artifact_identical": [],
+      "conflict": [],
+      "divergent": [],
+      "external": [],
+      "foreign": [],
+      "gapped": [],
+      "hypothetical": [
+        "FanoutG",
+        "FanoutH"
+      ],
+      "identical": [],
+      "mirror": [],
+      "orphan": [],
+      "ready": [],
+      "speculative": [
+        "FanoutH"
+      ],
+      "witnessed": [
+        "FanoutG",
+        "FanoutH"
+      ]
+    },
+    "complete": false,
+    "hypothetical": [
+      "FanoutG",
+      "FanoutH"
+    ]
+  },
+  "shard": {
+    "by": "hash",
+    "cross_edges": [
+      {
+        "import": "B",
+        "module": "C",
+        "pointer": "lean-pointer:877391566b5524a9",
+        "status": "virtual"
+      }
+    ],
+    "note": "a boundary pointer is virtual; the shard can build its ready modules, but a blocked module needs the boundary olean filled first",
+    "ok": true,
+    "shards": [
+      {
+        "blocked": [],
+        "boundary": [],
+        "external": [],
+        "modules": [
+          "A",
+          "B"
+        ],
+        "node": "mac",
+        "ready": [
+          "A",
+          "B"
+        ],
+        "virtual": [
+          "lean-pointer:eccbe393090fb556",
+          "lean-pointer:877391566b5524a9"
+        ]
+      },
+      {
+        "blocked": [
+          "C",
+          "D"
+        ],
+        "boundary": [
+          {
+            "import": "B",
+            "module": "C",
+            "pointer": "lean-pointer:877391566b5524a9",
+            "status": "virtual"
+          }
+        ],
+        "external": [],
+        "modules": [
+          "C",
+          "D"
+        ],
+        "node": "jack",
+        "ready": [],
+        "virtual": [
+          "lean-pointer:8897b37b14c9885d",
+          "lean-pointer:093719ba566db337"
+        ]
+      }
+    ]
+  },
+  "shim": {
+    "interface_sha256": "54c46e4481fd6ae101fa3e83c701a386f063014e62acb9e84595a85d6f882a5d",
+    "module": "FanoutH",
+    "note": "an interface, not a proof; dependents compiled against it are hypothetical until discharge",
+    "shim_olean_path": "/var/folders/m9/nkvdlg651dv7ppkv8_5_4d940000gr/T/x-lean-node/work/FanoutH-359dcdb6cfaf/out/FanoutH.olean",
+    "shim_olean_sha256": "b48d86ef3a7e3b2c8c03a148e662447f1988c6098a66e3f36479d50cad55cebe",
+    "status": "shim",
+    "target": null,
+    "witness": {
+      "fingerprint": "a6ba63219d00f4c238f4e8394b5d2273bfbdaff6baf2a5ea5a0a996ce10d42e1",
+      "hypothetical": true,
+      "imports": [],
+      "module": "FanoutH",
+      "node": "Valeries-Mac-Studio.local",
+      "olean_path": "/var/folders/m9/nkvdlg651dv7ppkv8_5_4d940000gr/T/x-lean-node/work/FanoutH-359dcdb6cfaf/out/FanoutH.olean",
+      "olean_sha256": "b48d86ef3a7e3b2c8c03a148e662447f1988c6098a66e3f36479d50cad55cebe",
+      "ordinal": null,
+      "platform": "arm64-apple-darwin24.6.0",
+      "source_sha256": "54c46e4481fd6ae101fa3e83c701a386f063014e62acb9e84595a85d6f882a5d",
+      "speculative": true,
+      "toolchain": {
+        "arch": "arm64",
+        "commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
+        "os": "apple-darwin24.6.0",
+        "platform": "arm64-apple-darwin24.6.0",
+        "version": "4.36.0"
+      }
+    }
+  }
+}
