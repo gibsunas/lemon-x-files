@@ -253,7 +253,7 @@ def report(con, plan_id):
         "running": by_status.get("running", 0),
         "declined": by_status.get("declined", 0),
         "failed": by_status.get("failed", 0),
-        "commits": int(con.execute("select count(*) from commit_record").fetchone()[0]),
+        "commits": int(mirror_store.scalar(con, "select count(*) from commit_record")),
         "covered": mirror_store.coverage_union(con),
         "wasted_work": mirror_store.wasted_work(con),
     }

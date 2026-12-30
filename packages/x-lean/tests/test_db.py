@@ -149,6 +149,72 @@ class DbTest(unittest.TestCase):
         coordinator.next_task(PGProbe(), "p1", "r0")
         self.assertTrue(any("for update skip locked" in s for s, _ in raw.log))
 
+    def test_dict_rows_do_not_break_count_queries(self):
+        import sqlite3
+        with tempfile.TemporaryDirectory() as tmp:
+            path = pathlib.Path(tmp) / "dict.db"
+            init = mirror_store.connect(path)
+            init.close()
+            raw = sqlite3.connect(str(path))
+            raw.row_factory = sqlite3.Row
+
+            class DictCursor:
+                def __init__(self, cur):
+                    self._cur = cur
+
+                def fetchone(self):
+                    row = self._cur.fetchone()
+                    return dict(row) if row is not None else None
+
+                def fetchall(self):
+                    return [dict(r) for r in self._cur.fetchall()]
+
+                def __iter__(self):
+                    return iter(self.fetchall())
+
+                @property
+                def rowcount(self):
+                    return self._cur.rowcount
+
+            class DictCon:
+                backend = "sqlite"
+
+                def __init__(self, conn):
+                    self._con = conn
+
+                def execute(self, sql, params=()):
+                    return DictCursor(self._con.execute(sql, params))
+
+                def executemany(self, sql, seq):
+                    return DictCursor(self._con.executemany(sql, seq))
+
+                def commit(self):
+                    self._con.commit()
+
+                def rollback(self):
+                    self._con.rollback()
+
+            con = DictCon(raw)
+            try:
+                units = [{"unit_id": "U%d" % i, "module": "M.U%d" % i,
+                          "expected_sha256": "%064x" % (i + 1)} for i in range(4)]
+                coordinator.make_plan(con, "p1", "g" * 64, 1, ["r0"], units)
+                packet = coordinator.next_task(con, "p1", "r0")
+                res = [{"unit_id": u["unit_id"], "sha256": u["expected_sha256"]}
+                       for u in packet["units"]]
+                mirror_store.record_coverage(con, [
+                    {"declaration": u["unit_id"], "sha256": u["sha256"], "checker": "con-ron"}
+                    for u in res
+                ])
+                coordinator.commit_task(con, packet, {"units": res})
+                rep = coordinator.report(con, "p1")
+                self.assertEqual(rep["commits"], 4)
+                self.assertEqual(rep["covered"], 4)
+                self.assertEqual(rep["wasted_work"], 0)
+                self.assertEqual(mirror_store.counts(con)["commits"], 4)
+            finally:
+                raw.close()
+
     def test_full_loop_through_db_connect_adapter(self):
         with tempfile.TemporaryDirectory() as tmp:
             dsn = str(pathlib.Path(tmp) / "mirrors.db")

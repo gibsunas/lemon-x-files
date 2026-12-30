@@ -216,6 +216,18 @@ create table if not exists work_log (
 """
 
 
+def scalar(con, sql, params=()):
+    """First column of the first row, for both sqlite3.Row and dict rows (psycopg)."""
+    if getattr(con, "backend", "sqlite") != "sqlite":
+        sql = sql.replace("?", "%s")
+    row = con.execute(sql, params).fetchone()
+    if row is None:
+        return 0
+    if hasattr(row, "values"):
+        return next(iter(row.values()))
+    return row[0]
+
+
 def now():
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -780,8 +792,7 @@ def coverage_union(con, checker=None):
     """Distinct declarations covered; overlapping chunks are never summed."""
     where = " where checker = ?" if checker else ""
     args = [checker] if checker else []
-    n = con.execute("select count(distinct declaration) from coverage%s" % where, args).fetchone()[0]
-    return int(n)
+    return int(scalar(con, "select count(distinct declaration) from coverage%s" % where, args))
 
 
 def record_work_start(con, unit_id, sha256, node):
@@ -809,27 +820,25 @@ def is_committed(con, unit_id, sha256):
 
 def wasted_work(con):
     """Work started after its (unit, sha) was already committed — must stay 0."""
-    n = con.execute(
+    return int(scalar(con,
         """select count(*) from work_log w
            join commit_record c on c.unit_id = w.unit_id and c.sha256 = w.sha256
-           where w.started_at > c.committed_at"""
-    ).fetchone()[0]
-    return int(n)
+           where w.started_at > c.committed_at"""))
 
 
 def counts(con):
-    w = con.execute("select count(*) from witness").fetchone()[0]
-    m = con.execute("select count(*) from mirror").fetchone()[0]
-    ident = con.execute("select count(*) from mirror where identical = 1").fetchone()[0]
-    iso = con.execute("select count(*) from isotope").fetchone()[0]
-    signed = con.execute("select count(*) from isotope where signed = 1").fetchone()[0]
-    targets = con.execute("select count(*) from target").fetchone()[0]
-    open_targets = con.execute("select count(*) from target where status = 'paradoxical'").fetchone()[0]
-    retargets = con.execute("select count(*) from retarget").fetchone()[0]
-    artifacts = con.execute("select count(*) from artifact").fetchone()[0]
-    cold = con.execute("select count(*) from artifact where state = 'cold'").fetchone()[0]
-    pinned = con.execute("select count(*) from artifact where pinned = 1").fetchone()[0]
-    cold_bytes = con.execute("select coalesce(sum(size),0) from artifact where state = 'cold'").fetchone()[0]
+    w = scalar(con, "select count(*) from witness")
+    m = scalar(con, "select count(*) from mirror")
+    ident = scalar(con, "select count(*) from mirror where identical = 1")
+    iso = scalar(con, "select count(*) from isotope")
+    signed = scalar(con, "select count(*) from isotope where signed = 1")
+    targets = scalar(con, "select count(*) from target")
+    open_targets = scalar(con, "select count(*) from target where status = 'paradoxical'")
+    retargets = scalar(con, "select count(*) from retarget")
+    artifacts = scalar(con, "select count(*) from artifact")
+    cold = scalar(con, "select count(*) from artifact where state = 'cold'")
+    pinned = scalar(con, "select count(*) from artifact where pinned = 1")
+    cold_bytes = scalar(con, "select coalesce(sum(size),0) from artifact where state = 'cold'")
     return {
         "witnesses": int(w),
         "mirrors": int(m),
@@ -843,12 +852,12 @@ def counts(con):
         "cold_artifacts": int(cold),
         "pinned_artifacts": int(pinned),
         "cold_bytes": int(cold_bytes),
-        "plans": int(con.execute("select count(*) from plan").fetchone()[0]),
-        "ranges_done": int(con.execute("select count(*) from scan_range where status = 'done'").fetchone()[0]),
-        "ranges_open": int(con.execute("select count(*) from scan_range where status != 'done'").fetchone()[0]),
-        "observations": int(con.execute("select count(*) from observation").fetchone()[0]),
+        "plans": int(scalar(con, "select count(*) from plan")),
+        "ranges_done": int(scalar(con, "select count(*) from scan_range where status = 'done'")),
+        "ranges_open": int(scalar(con, "select count(*) from scan_range where status != 'done'")),
+        "observations": int(scalar(con, "select count(*) from observation")),
         "covered_declarations": coverage_union(con),
-        "commits": int(con.execute("select count(*) from commit_record").fetchone()[0]),
+        "commits": int(scalar(con, "select count(*) from commit_record")),
         "wasted_work": wasted_work(con),
     }
 
