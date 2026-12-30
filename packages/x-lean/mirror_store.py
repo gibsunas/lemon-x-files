@@ -220,6 +220,11 @@ def now():
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def precise_now():
+    """Microsecond timestamp for commit/start ordering across SQLite and Postgres."""
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+
+
 def canonical(obj):
     return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
 
@@ -781,7 +786,7 @@ def coverage_union(con, checker=None):
 
 def record_work_start(con, unit_id, sha256, node):
     con.execute("insert or ignore into work_log values (?, ?, ?, ?)",
-                (unit_id, sha256, node, now()))
+                (unit_id, sha256, node, precise_now()))
     con.commit()
 
 
@@ -789,7 +794,7 @@ def record_commit(con, unit_id, sha256, node, toolchain=None, platform=None):
     """Idempotent commit gate. Returns False if this exact result was already committed."""
     cur = con.execute(
         "insert or ignore into commit_record values (?, ?, ?, ?, ?, ?)",
-        (unit_id, sha256, node, toolchain, platform, now()),
+        (unit_id, sha256, node, toolchain, platform, precise_now()),
     )
     con.commit()
     return cur.rowcount == 1
@@ -803,15 +808,11 @@ def is_committed(con, unit_id, sha256):
 
 
 def wasted_work(con):
-    """Work started after its (unit, sha) was already committed — must stay 0.
-
-    Uses insert order (rowid) rather than second-resolution timestamps so a
-    commit and a later start within the same second are still counted.
-    """
+    """Work started after its (unit, sha) was already committed — must stay 0."""
     n = con.execute(
         """select count(*) from work_log w
            join commit_record c on c.unit_id = w.unit_id and c.sha256 = w.sha256
-           where w.rowid > c.rowid"""
+           where w.started_at > c.committed_at"""
     ).fetchone()[0]
     return int(n)
 
