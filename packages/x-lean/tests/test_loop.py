@@ -163,5 +163,36 @@ class LoopTest(unittest.TestCase):
         self.assertEqual(rep["wasted_work"], 0)
 
 
+    def test_one_node_concurrency_baseline(self):
+        units = make_units(40)
+        (self.root / "units.json").write_text(json.dumps(units))
+        self.run_cli("coordinator", "plan", "--plan-id", "one", "--goal", "g" * 64,
+                     "--shards", "16", "--nodes", "r0",
+                     "--units", str(self.root / "units.json"))
+        packet_path = self.root / "packet.json"
+        rounds, claimed_ids = 0, []
+        while rounds < 100:
+            claimed = self.run_cli("coordinator", "claim", "--plan-id", "one",
+                                   "--node", "r0", "--out", str(packet_path))
+            if not claimed["claimed"]:
+                break
+            claimed_ids.append(claimed["range_id"])
+            proc = self.exec_packet(packet_path,
+                                    crash_at="after_spill" if rounds % 5 == 0 else None)
+            self.assertIn(proc.returncode, (0, 75), proc.stdout + proc.stderr)
+            if proc.returncode == 75:
+                self.run_cli("coordinator", "release", "--plan-id", "one",
+                             "--lease-seconds", "0")
+            rounds += 1
+        rep = coordinator.report(self.con, "one")
+        self.assertEqual(rep["done"], rep["ranges"])
+        self.assertEqual(rep["commits"], len(units))
+        self.assertEqual(rep["wasted_work"], 0)
+        self.assertEqual(len(self.call_counts()), len(units))
+        # A second node cannot steal r0's assigned ranges.
+        self.assertFalse(self.run_cli("coordinator", "claim", "--plan-id", "one",
+                                      "--node", "r1", "--out", str(packet_path))["claimed"])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
