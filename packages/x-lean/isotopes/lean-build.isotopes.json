@@ -1,0 +1,182 @@
+{
+  "version": 1,
+  "cluster": "lean-build",
+  "issued_by": "observation",
+  "issued_by_fingerprint": "",
+  "issued_at": "2026-12-10T00:00:00Z",
+  "expires": "2036-01-01T00:00:00Z",
+  "collections": [
+    {
+      "id": "witnessed",
+      "rule": "a module with a fingerprint and an olean hash",
+      "owner": "the cluster",
+      "purpose": "the positions that can be linked",
+      "may_be_empty": false
+    },
+    {
+      "id": "gapped",
+      "rule": "a requested module with no chosen witness",
+      "owner": "the scheduler",
+      "purpose": "the work still owed",
+      "may_be_empty": true
+    },
+    {
+      "id": "ready",
+      "rule": "a gap whose internal imports are all witnessed",
+      "owner": "the scheduler",
+      "purpose": "the frontier a node may pick up now",
+      "may_be_empty": true
+    },
+    {
+      "id": "speculative",
+      "rule": "a witness built ahead of the canonical order",
+      "owner": "the node",
+      "purpose": "declared speculation, not an accepted position",
+      "may_be_empty": true
+    },
+    {
+      "id": "mirror",
+      "rule": "a module with more than one witness",
+      "owner": "the cluster",
+      "purpose": "the record that two nodes built the same position",
+      "may_be_empty": true
+    },
+    {
+      "id": "duplicates",
+      "rule": "the same module and olean hash appearing more than once in a batch",
+      "owner": "the batch",
+      "purpose": "the record that two entries are the same artifact; deduplicated, never silently dropped",
+      "may_be_empty": true
+    },
+    {
+      "id": "sections",
+      "rule": "a set of modules that share a transitive import closure",
+      "owner": "the scheduler",
+      "purpose": "verify like with like: one closure context, one verification group",
+      "may_be_empty": true
+    },
+    {
+      "id": "claims",
+      "rule": "a named theorem with a statement, a proof fingerprint and a built_on list",
+      "owner": "the proof",
+      "purpose": "an address other stalks can build on; the address moves with its parents",
+      "may_be_empty": true
+    },
+    {
+      "id": "identical",
+      "rule": "a mirror group with one fingerprint and one olean hash",
+      "owner": "the proof",
+      "purpose": "the witnesses a proof can use as one; identity is chosen, not forced",
+      "may_be_empty": true
+    },
+    {
+      "id": "divergent",
+      "rule": "a mirror group with more than one fingerprint",
+      "owner": "the consumer",
+      "purpose": "a choice a proof must make; recorded by the scheduler, refused only by require_identical",
+      "may_be_empty": true
+    },
+    {
+      "id": "conflict",
+      "rule": "the same module and fingerprint with two olean hashes",
+      "owner": "the reassembler",
+      "purpose": "a non-deterministic or wrong artifact",
+      "may_be_empty": true
+    },
+    {
+      "id": "orphan",
+      "rule": "a witnessed module whose internal import is not witnessed",
+      "owner": "the reassembler",
+      "purpose": "a position that cannot link yet",
+      "may_be_empty": true
+    },
+    {
+      "id": "external",
+      "rule": "an import outside the request",
+      "owner": "the node store",
+      "purpose": "a dependency the cluster did not schedule here",
+      "may_be_empty": true
+    }
+  ],
+  "isotopes": [
+    {
+      "id": "lean/plan",
+      "role": "scheduler",
+      "endpoint": "",
+      "position": { "real": 42, "imaginary": 0, "rung": 0 },
+      "skills": ["lean/plan"],
+      "hops": 0,
+      "failure_classes": ["plan/cycle", "plan/node-unreachable"]
+    },
+    {
+      "id": "lean/compile",
+      "role": "compiler",
+      "endpoint": "",
+      "position": { "real": 42, "imaginary": 0, "rung": 0 },
+      "skills": ["lean/compile"],
+      "hops": 0,
+      "failure_classes": [
+        "compile/module-invalid",
+        "compile/toolchain-mismatch",
+        "compile/platform-mismatch",
+        "compile/import-missing",
+        "compile/import-hash-mismatch",
+        "compile/build-failed",
+        "compile/build-timeout"
+      ]
+    },
+    {
+      "id": "lean/link",
+      "role": "linker",
+      "endpoint": "",
+      "position": { "real": 42, "imaginary": 0, "rung": 0 },
+      "skills": ["lean/link"],
+      "hops": 0,
+      "failure_classes": [
+        "link/olean-missing",
+        "link/olean-hash-mismatch",
+        "link/module-conflict",
+        "link/platform-mismatch",
+        "link/dest-refused",
+        "link/gap"
+      ]
+    },
+    {
+      "id": "lean/reassemble",
+      "role": "ordinal",
+      "endpoint": "",
+      "position": { "real": 42, "imaginary": 0, "rung": 0 },
+      "skills": ["lean/reassemble"],
+      "hops": 0,
+      "failure_classes": [
+        "reassemble/gap",
+        "reassemble/divergent",
+        "reassemble/conflict",
+        "reassemble/cycle",
+        "reassemble/speculation-stale"
+      ]
+    }
+  ],
+  "failure_classes": {
+    "plan/cycle": { "baml_class": "CYCLIC_IMPORT", "retry": "never", "human": true, "refuses": ["lean/reassemble"] },
+    "plan/node-unreachable": { "baml_class": "NODE_UNREACHABLE", "retry": "backoff", "human": false, "refuses": [] },
+    "compile/module-invalid": { "baml_class": "MODULE_INVALID", "retry": "never", "human": false, "refuses": [] },
+    "compile/toolchain-mismatch": { "baml_class": "TOOLCHAIN_MISMATCH", "retry": "never", "human": true, "refuses": ["lean/compile"] },
+    "compile/platform-mismatch": { "baml_class": "PLATFORM_MISMATCH", "retry": "never", "human": true, "refuses": ["lean/compile"] },
+    "compile/import-missing": { "baml_class": "IMPORT_MISSING", "retry": "next-run", "human": false, "refuses": [] },
+    "compile/import-hash-mismatch": { "baml_class": "IMPORT_HASH_MISMATCH", "retry": "never", "human": true, "refuses": ["lean/compile", "lean/link"] },
+    "compile/build-failed": { "baml_class": "BUILD_FAILED", "retry": "never", "human": false, "refuses": [] },
+    "compile/build-timeout": { "baml_class": "BUILD_TIMEOUT", "retry": "once", "human": false, "refuses": [] },
+    "link/olean-missing": { "baml_class": "OLEAN_MISSING", "retry": "next-run", "human": false, "refuses": [] },
+    "link/olean-hash-mismatch": { "baml_class": "OLEAN_HASH_MISMATCH", "retry": "never", "human": true, "refuses": ["lean/link"] },
+    "link/module-conflict": { "baml_class": "MODULE_CONFLICT", "retry": "never", "human": true, "refuses": ["lean/link", "lean/reassemble"] },
+    "link/platform-mismatch": { "baml_class": "PLATFORM_MISMATCH", "retry": "never", "human": true, "refuses": ["lean/link"] },
+    "link/dest-refused": { "baml_class": "DEST_REFUSED", "retry": "never", "human": false, "refuses": [] },
+    "link/gap": { "baml_class": "LINK_GAP", "retry": "next-run", "human": false, "refuses": [] },
+    "reassemble/gap": { "baml_class": "LINK_GAP", "retry": "next-run", "human": false, "refuses": [] },
+    "reassemble/divergent": { "baml_class": "MODULE_DIVERGENT", "retry": "never", "human": false, "refuses": [] },
+    "reassemble/conflict": { "baml_class": "MODULE_CONFLICT", "retry": "never", "human": false, "refuses": [] },
+    "reassemble/cycle": { "baml_class": "CYCLIC_IMPORT", "retry": "never", "human": true, "refuses": ["lean/plan", "lean/reassemble"] },
+    "reassemble/speculation-stale": { "baml_class": "SPECULATION_STALE", "retry": "once", "human": false, "refuses": [] }
+  }
+}

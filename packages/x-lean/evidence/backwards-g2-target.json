@@ -1,0 +1,15 @@
+{
+  "target": {
+    "address": "lean-target:339cf613f68af0c4",
+    "module": "PeerTheorem",
+    "theorem": "peer_mul_comm_assoc",
+    "statement": "(a b c : Nat) : a * b * c = b * a * c",
+    "statement_sha256": "cb6c55c5c4edc147d2a4a7065619e5126b61d2f6f814472fddb3b0e5b956e7a1",
+    "built_on": [
+      "lean-claim:fd47ea4f05f8d02f"
+    ],
+    "status": "paradoxical",
+    "resolved": false,
+    "note": "names a claim that does not yet have a proof sha or build tuple; the ordinal is null until a witness resolves it"
+  }
+}

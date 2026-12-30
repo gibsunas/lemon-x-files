@@ -1,0 +1,70 @@
+{
+  "collection": {
+    "id": "lean-targets:8d9275c6964d48f9",
+    "name": "peer-targets",
+    "owner": "mac-studio",
+    "purpose": "targets for a peer to witness",
+    "snapshot": "2026-12-11T07:50:52Z",
+    "rule": "a set of paradoxical target addresses carried together at one snapshot",
+    "may_be_empty": false,
+    "count": 1
+  },
+  "targets": [
+    {
+      "address": "lean-target:69e6f0f20f958fef",
+      "module": "PeerTheorem",
+      "theorem": "peer_add_comm",
+      "statement": "(a b : Nat) : a + b = b + a",
+      "statement_sha256": "11ee8510d9d076b3a4fbdf4357560808b65f55876367c363e39e17a03d3287ff",
+      "built_on": [],
+      "status": "paradoxical",
+      "resolved": false,
+      "note": "names a claim that does not yet have a proof sha or build tuple; the ordinal is null until a witness resolves it"
+    }
+  ],
+  "edges": [],
+  "bom": [
+    {
+      "target": "lean-target:69e6f0f20f958fef",
+      "shape": {
+        "source": "the target",
+        "entries": [
+          {
+            "name": "statement_sha256",
+            "value": "11ee8510d9d076b3a4fbdf4357560808b65f55876367c363e39e17a03d3287ff"
+          }
+        ]
+      },
+      "runtime": {
+        "source": "not yet built",
+        "unverified": true,
+        "entries": [
+          {
+            "name": "lean",
+            "value": "unverified"
+          }
+        ]
+      },
+      "artifacts": {
+        "source": "not yet built",
+        "unverified": true,
+        "entries": [
+          {
+            "name": "olean_sha256",
+            "value": "unverified"
+          }
+        ]
+      }
+    }
+  ],
+  "db": "/tmp/x-lean-isotopes.db",
+  "counts": {
+    "witnesses": 0,
+    "mirrors": 0,
+    "identical_mirrors": 0,
+    "isotopes": 3,
+    "signed_isotopes": 3,
+    "targets": 1,
+    "open_targets": 1
+  }
+}

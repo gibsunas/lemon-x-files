@@ -1,0 +1,61 @@
+{
+  "date": "2026-12-11",
+  "context": "Mac Studio rebooted during lake build +Main:olean; build stopped. Jack was used to generate ready modules from the known run.",
+  "mac": {
+    "build": "stopped after reboot",
+    "oleans_before": 12361,
+    "free_gib": 76,
+    "closure": {
+      "modules": 174764,
+      "present": 12361,
+      "missing": 162403,
+      "ready_missing": 8208
+    }
+  },
+  "jack": {
+    "platform": "x86_64-unknown-linux-gnu",
+    "lean": "4.33.1",
+    "tree_lib_gib": 9.7,
+    "free_gib_after": 19,
+    "mathlib": "Mac 4.33.1 cache, 6.4G"
+  },
+  "batches": [
+    {
+      "name": "leaf-40",
+      "total": 40,
+      "ok": 35,
+      "seconds": 116.27,
+      "failed": [
+        {
+          "module": "Development.AbelianVarietyTheory.Proofs.DivisorProofs.ImportsSideMore",
+          "reason": "'/home/james/tree-cache/tree-lib/lean/Development/AbelianVarietyTheory/PublishedTheorems/Divisors\u2082/IrreducibleAdmissibleGL.olean' of module Development.AbelianVarietyTheory.PublishedTheorems.Divisors\u2082.IrreducibleAdmissibleGL does not exist\n"
+        },
+        {
+          "module": "Development.AbelianVarietyTheory.Proofs.DivisorProofs.NefNumericsOfRiemannRoch",
+          "reason": "me/james/tree-cache/tree-lib/lean/Development/AbelianVarietyTheory/PublishedTheorems/Divisors\u2082/ExistsAlgClosedBaseChange.olean' of module Development.AbelianVarietyTheory.PublishedTheorems.Divisors\u2082.ExistsAlgClosedBaseChange does not exist\n"
+        },
+        {
+          "module": "Development.AbelianVarietyTheory.Proofs.DivisorProofs.SiegelKlingenDeligneRibetOfBoth",
+          "reason": "me/james/tree-cache/tree-lib/lean/Development/AbelianVarietyTheory/PublishedTheorems/Divisors\u2082/SiegelKlingenDeligneRibet.olean' of module Development.AbelianVarietyTheory.PublishedTheorems.Divisors\u2082.SiegelKlingenDeligneRibet does not exist\n"
+        },
+        {
+          "module": "Development.AbelianVarietyTheory.Proofs.IwasawaDecomposition.ToroidalChartsForFanOfToroidalForFanKS",
+          "reason": "ames/tree-cache/tree-lib/lean/Development/AbelianVarietyTheory/PublishedTheorems/Divisors\u2082/ToroidalCompactificationBis.olean' of module Development.AbelianVarietyTheory.PublishedTheorems.Divisors\u2082.ToroidalCompactificationBis does not exist\n"
+        },
+        {
+          "module": "Development.WeilBound.CoreStatements.PublishedTheorems.PolarizedGaloisRepresentations.GaloisRepOfPolarizedPairLit",
+          "reason": "che/tree-lib/lean/Development/AbelianVarietyTheory/PublishedTheorems/GaloisGeometry\u2082/PolarizedGaloisRepPublished.olean' of module Development.AbelianVarietyTheory.PublishedTheorems.GaloisGeometry\u2082.PolarizedGaloisRepPublished does not exist\n"
+        }
+      ]
+    },
+    {
+      "name": "ready-100",
+      "total": 100,
+      "ok": 100,
+      "seconds": 381.81,
+      "failed": []
+    }
+  ],
+  "total_copied": 135,
+  "note": "lean -o/-i writes olean/ilean only, not Lake .c/.ir; copying oleans does not create Lake traces, so a lake build may rebuild them unless traces are produced. The last Supplements/Main wrappers remain blocked on the missing 162,403-module frontier."
+}

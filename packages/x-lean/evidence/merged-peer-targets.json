@@ -1,0 +1,330 @@
+{
+  "date": "2026-12-11",
+  "merged": {
+    "ok": true,
+    "collection": {
+      "id": "lean-targets-merged:8f1b35b37fb62332",
+      "name": "peer-cluster-targets",
+      "owner": "mac-studio",
+      "purpose": "union of three peer collections at one snapshot",
+      "snapshot": "2026-12-11T07:58:31Z",
+      "rule": "a deduplicated union of peer target collections at one snapshot",
+      "may_be_empty": false,
+      "count": 3
+    },
+    "targets": [
+      {
+        "address": "lean-target:69e6f0f20f958fef",
+        "module": "PeerTheorem",
+        "theorem": "peer_add_comm",
+        "statement": "(a b : Nat) : a + b = b + a",
+        "statement_sha256": "11ee8510d9d076b3a4fbdf4357560808b65f55876367c363e39e17a03d3287ff",
+        "built_on": [],
+        "status": "paradoxical",
+        "resolved": false,
+        "note": "names a claim that does not yet have a proof sha or build tuple; the ordinal is null until a witness resolves it",
+        "resolved_by": "lean-claim:55eed1c80079850e"
+      },
+      {
+        "address": "lean-target:8b5f08f4a73ef9ef",
+        "module": "PeerTheorem",
+        "theorem": "peer_add_comm_assoc",
+        "statement": "(a b c : Nat) : a + b + c = b + a + c",
+        "statement_sha256": "49da7a2fcea9b261c5f703a529af038835c9e616fb61b55452cab68d43511c17",
+        "built_on": [
+          "lean-claim:55eed1c80079850e",
+          "lean-claim:5922aa891f2226f3"
+        ],
+        "status": "paradoxical",
+        "resolved": false,
+        "note": "names a claim that does not yet have a proof sha or build tuple; the ordinal is null until a witness resolves it",
+        "resolved_by": "lean-claim:ca0859f19fd842fe"
+      },
+      {
+        "address": "lean-target:a4b4c5452ee021f8",
+        "module": "PeerTheorem",
+        "theorem": "peer_add_assoc",
+        "statement": "(a b c : Nat) : a + b + c = a + (b + c)",
+        "statement_sha256": "78eeb3df10896309bde9da4e1bad0d3acbdb8d4f18c279d99aba1d084cd99337",
+        "built_on": [],
+        "status": "paradoxical",
+        "resolved": false,
+        "note": "names a claim that does not yet have a proof sha or build tuple; the ordinal is null until a witness resolves it",
+        "resolved_by": "lean-claim:5922aa891f2226f3"
+      }
+    ],
+    "edges": [
+      {
+        "kind": "composes",
+        "from": "lean-target:8b5f08f4a73ef9ef",
+        "to": "lean-claim:55eed1c80079850e"
+      },
+      {
+        "kind": "composes",
+        "from": "lean-target:8b5f08f4a73ef9ef",
+        "to": "lean-claim:5922aa891f2226f3"
+      }
+    ],
+    "bom": [
+      {
+        "target": "lean-target:69e6f0f20f958fef",
+        "shape": {
+          "source": "the merged collection",
+          "entries": [
+            {
+              "name": "statement_sha256",
+              "value": "11ee8510d9d076b3a4fbdf4357560808b65f55876367c363e39e17a03d3287ff"
+            }
+          ]
+        },
+        "runtime": {
+          "source": "not yet built",
+          "unverified": true,
+          "entries": [
+            {
+              "name": "lean",
+              "value": "unverified"
+            }
+          ]
+        },
+        "artifacts": {
+          "source": "not yet built",
+          "unverified": true,
+          "entries": [
+            {
+              "name": "olean_sha256",
+              "value": "unverified"
+            }
+          ]
+        }
+      },
+      {
+        "target": "lean-target:8b5f08f4a73ef9ef",
+        "shape": {
+          "source": "the merged collection",
+          "entries": [
+            {
+              "name": "statement_sha256",
+              "value": "49da7a2fcea9b261c5f703a529af038835c9e616fb61b55452cab68d43511c17"
+            }
+          ]
+        },
+        "runtime": {
+          "source": "not yet built",
+          "unverified": true,
+          "entries": [
+            {
+              "name": "lean",
+              "value": "unverified"
+            }
+          ]
+        },
+        "artifacts": {
+          "source": "not yet built",
+          "unverified": true,
+          "entries": [
+            {
+              "name": "olean_sha256",
+              "value": "unverified"
+            }
+          ]
+        }
+      },
+      {
+        "target": "lean-target:a4b4c5452ee021f8",
+        "shape": {
+          "source": "the merged collection",
+          "entries": [
+            {
+              "name": "statement_sha256",
+              "value": "78eeb3df10896309bde9da4e1bad0d3acbdb8d4f18c279d99aba1d084cd99337"
+            }
+          ]
+        },
+        "runtime": {
+          "source": "not yet built",
+          "unverified": true,
+          "entries": [
+            {
+              "name": "lean",
+              "value": "unverified"
+            }
+          ]
+        },
+        "artifacts": {
+          "source": "not yet built",
+          "unverified": true,
+          "entries": [
+            {
+              "name": "olean_sha256",
+              "value": "unverified"
+            }
+          ]
+        }
+      }
+    ],
+    "duplicates": [
+      {
+        "target": "lean-target:69e6f0f20f958fef",
+        "count": 2
+      },
+      {
+        "target": "lean-target:8b5f08f4a73ef9ef",
+        "count": 2
+      },
+      {
+        "target": "lean-target:a4b4c5452ee021f8",
+        "count": 2
+      }
+    ],
+    "conflicts": [],
+    "sources": [
+      {
+        "id": "mac-targets",
+        "owner": "mac-studio",
+        "targets": 2
+      },
+      {
+        "id": "nanopi-targets",
+        "owner": "nanopi",
+        "targets": 2
+      },
+      {
+        "id": "jack-targets",
+        "owner": "jack",
+        "targets": 2
+      }
+    ]
+  },
+  "schedule": {
+    "open": {
+      "ok": true,
+      "ready": [
+        "lean-target:69e6f0f20f958fef",
+        "lean-target:a4b4c5452ee021f8"
+      ],
+      "blocked": [
+        {
+          "target": "lean-target:8b5f08f4a73ef9ef",
+          "missing": [
+            "lean-claim:55eed1c80079850e",
+            "lean-claim:5922aa891f2226f3"
+          ]
+        }
+      ],
+      "resolved": [],
+      "cycles": [],
+      "sections": [
+        {
+          "closure": [],
+          "key": "closure:4f53cda18c2baa0c",
+          "targets": [
+            "lean-target:69e6f0f20f958fef",
+            "lean-target:a4b4c5452ee021f8",
+            "lean-target:8b5f08f4a73ef9ef"
+          ]
+        }
+      ],
+      "assignments": {
+        "Valeries-Mac-Studio.local": [
+          "lean-target:69e6f0f20f958fef",
+          "lean-target:a4b4c5452ee021f8"
+        ]
+      },
+      "ranks": {
+        "lean-target:69e6f0f20f958fef": 0,
+        "lean-target:8b5f08f4a73ef9ef": 0,
+        "lean-target:a4b4c5452ee021f8": 0
+      },
+      "max_parallel": 10
+    },
+    "mid": {
+      "ok": true,
+      "ready": [
+        "lean-target:8b5f08f4a73ef9ef"
+      ],
+      "blocked": [],
+      "resolved": [
+        "lean-claim:55eed1c80079850e",
+        "lean-claim:5922aa891f2226f3",
+        "lean-target:69e6f0f20f958fef",
+        "lean-target:a4b4c5452ee021f8"
+      ],
+      "cycles": [],
+      "sections": [
+        {
+          "closure": [],
+          "key": "closure:4f53cda18c2baa0c",
+          "targets": [
+            "lean-target:69e6f0f20f958fef",
+            "lean-target:a4b4c5452ee021f8"
+          ]
+        },
+        {
+          "closure": [
+            "lean-target:69e6f0f20f958fef",
+            "lean-target:a4b4c5452ee021f8"
+          ],
+          "key": "closure:9fef6ea0abfd6cc2",
+          "targets": [
+            "lean-target:8b5f08f4a73ef9ef"
+          ]
+        }
+      ],
+      "assignments": {
+        "Valeries-Mac-Studio.local": [
+          "lean-target:8b5f08f4a73ef9ef"
+        ]
+      },
+      "ranks": {
+        "lean-target:69e6f0f20f958fef": 0,
+        "lean-target:8b5f08f4a73ef9ef": 1,
+        "lean-target:a4b4c5452ee021f8": 0
+      },
+      "max_parallel": 10
+    },
+    "final": {
+      "ok": true,
+      "ready": [],
+      "blocked": [],
+      "resolved": [
+        "lean-claim:55eed1c80079850e",
+        "lean-claim:5922aa891f2226f3",
+        "lean-claim:ca0859f19fd842fe",
+        "lean-target:69e6f0f20f958fef",
+        "lean-target:8b5f08f4a73ef9ef",
+        "lean-target:a4b4c5452ee021f8"
+      ],
+      "cycles": [],
+      "sections": [
+        {
+          "closure": [],
+          "key": "closure:4f53cda18c2baa0c",
+          "targets": [
+            "lean-target:69e6f0f20f958fef",
+            "lean-target:a4b4c5452ee021f8"
+          ]
+        },
+        {
+          "closure": [
+            "lean-target:69e6f0f20f958fef",
+            "lean-target:a4b4c5452ee021f8"
+          ],
+          "key": "closure:9fef6ea0abfd6cc2",
+          "targets": [
+            "lean-target:8b5f08f4a73ef9ef"
+          ]
+        }
+      ],
+      "assignments": {
+        "Valeries-Mac-Studio.local": []
+      },
+      "ranks": {
+        "lean-target:69e6f0f20f958fef": 0,
+        "lean-target:8b5f08f4a73ef9ef": 1,
+        "lean-target:a4b4c5452ee021f8": 0
+      },
+      "max_parallel": 10
+    }
+  }
+}

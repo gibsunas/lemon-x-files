@@ -1,0 +1,109 @@
+{
+  "date": "2026-12-11",
+  "flow": "Mac Studio declares a target; jack collects it, builds the witness, returns a claim; Mac resolves the target",
+  "collection": {
+    "id": "lean-targets:8d9275c6964d48f9",
+    "name": "peer-targets",
+    "owner": "mac-studio",
+    "purpose": "targets for a peer to witness",
+    "snapshot": "2026-12-11T07:50:52Z",
+    "rule": "a set of paradoxical target addresses carried together at one snapshot",
+    "may_be_empty": false,
+    "count": 1
+  },
+  "target": {
+    "address": "lean-target:69e6f0f20f958fef",
+    "module": "PeerTheorem",
+    "theorem": "peer_add_comm",
+    "statement": "(a b : Nat) : a + b = b + a",
+    "statement_sha256": "11ee8510d9d076b3a4fbdf4357560808b65f55876367c363e39e17a03d3287ff",
+    "built_on": [],
+    "status": "paradoxical",
+    "resolved": false,
+    "note": "names a claim that does not yet have a proof sha or build tuple; the ordinal is null until a witness resolves it"
+  },
+  "peer": {
+    "host": "jack",
+    "seconds": 0.17,
+    "witness": {
+      "module": "PeerTheorem",
+      "source_sha256": "fe75ef50fb95ca2a3bafa73837d33d04223d9f971f4ed7b5155bb4437b5f68e0",
+      "toolchain": {
+        "version": "4.36.0",
+        "commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
+        "platform": "x86_64-unknown-linux-gnu",
+        "arch": "x86_64",
+        "os": "unknown-linux-gnu"
+      },
+      "platform": "x86_64-unknown-linux-gnu",
+      "imports": [],
+      "fingerprint": "01eee9e974af8e13ff073db41ddf761159564c2a9e3cfbcd5be63bb3104418fc",
+      "olean_sha256": "b7b2a7a72661e795509b2732629566c2ea91aea67dfe9ea0e4e17f6f3a7baf3b",
+      "olean_path": "/tmp/jack-peer-k85kuwfx/work/PeerTheorem-f103fa4c738d/out/PeerTheorem.olean",
+      "node": "jack",
+      "ordinal": null,
+      "speculative": false
+    },
+    "stdout": "'peer_add_comm' does not depend on any axioms\n"
+  },
+  "claim": {
+    "address": "lean-claim:55eed1c80079850e",
+    "module": "PeerTheorem",
+    "theorem": "peer_add_comm",
+    "statement": "(a b : Nat) : a + b = b + a",
+    "statement_sha256": "11ee8510d9d076b3a4fbdf4357560808b65f55876367c363e39e17a03d3287ff",
+    "proof_fingerprint": "01eee9e974af8e13ff073db41ddf761159564c2a9e3cfbcd5be63bb3104418fc",
+    "olean_sha256": "b7b2a7a72661e795509b2732629566c2ea91aea67dfe9ea0e4e17f6f3a7baf3b",
+    "platform": "x86_64-unknown-linux-gnu",
+    "sorries": 0,
+    "axioms": [],
+    "built_on": [],
+    "resolves": "lean-target:69e6f0f20f958fef",
+    "ordinal": "null -> witnessNull",
+    "full": true,
+    "reason": "statement, no sorry, standard axioms"
+  },
+  "isotope": {
+    "family": "lean-isotope",
+    "module": "PeerTheorem",
+    "theorem": "peer_add_comm",
+    "fingerprint": "01eee9e974af8e13ff073db41ddf761159564c2a9e3cfbcd5be63bb3104418fc",
+    "olean_sha256": "b7b2a7a72661e795509b2732629566c2ea91aea67dfe9ea0e4e17f6f3a7baf3b",
+    "platform": "x86_64-unknown-linux-gnu",
+    "lean_version": "4.36.0",
+    "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
+    "mathlib_rev": null,
+    "address": "lean-claim:55eed1c80079850e",
+    "built_on": [],
+    "signer": "jack",
+    "id": "lean-isotope:01004732d7e56ab2",
+    "signature": "01004732d7e56ab2df79cfe872158a67e7073a53898b6e60d9181332f553bed9",
+    "signed": 1,
+    "created_at": "2026-12-11T07:51:18Z"
+  },
+  "ledger": {
+    "target_resolved": 1,
+    "verified_isotope": true,
+    "counts": {
+      "witnesses": 0,
+      "mirrors": 0,
+      "identical_mirrors": 0,
+      "isotopes": 4,
+      "signed_isotopes": 4,
+      "targets": 1,
+      "open_targets": 0
+    }
+  },
+  "resolved_target": {
+    "address": "lean-target:69e6f0f20f958fef",
+    "module": "PeerTheorem",
+    "theorem": "peer_add_comm",
+    "statement_sha256": "11ee8510d9d076b3a4fbdf4357560808b65f55876367c363e39e17a03d3287ff",
+    "built_on": [],
+    "owner": "mac-studio",
+    "snapshot": null,
+    "status": "resolved",
+    "resolved_by": "lean-claim:55eed1c80079850e",
+    "created_at": "2026-12-11T07:50:52Z"
+  }
+}

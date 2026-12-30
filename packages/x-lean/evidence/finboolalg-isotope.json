@@ -1,0 +1,133 @@
+{
+  "date": "2026-12-11",
+  "chain": "Mathlib.Order.Category.FinBoolAlg -> Mathlib.Order.Category.BoolAlg",
+  "docs": "https://leanprover-community.github.io/mathlib4_docs/Mathlib/Order/Category/FinBoolAlg.html",
+  "local": {
+    "lean": "4.36.0",
+    "mathlib_rev": "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
+  },
+  "parent": {
+    "module": "Mathlib.Order.Category.BoolAlg",
+    "claim": "lean-claim:112f6dd1b7ff6794",
+    "isotope": "lean-isotope:2f5d3e2e330c100a",
+    "verified": true
+  },
+  "child": {
+    "module": "Mathlib.Order.Category.FinBoolAlg",
+    "claim": {
+      "address": "lean-claim:c374e18e81d5f061",
+      "module": "Mathlib.Order.Category.FinBoolAlg",
+      "theorem": "FinBoolAlg.coe_of",
+      "statement": "(\u03b1 : Type u) [BooleanAlgebra \u03b1] [Fintype \u03b1] : \u2191(\u21a7\u03b1).toBoolAlg = \u03b1",
+      "statement_sha256": "d79d745697378a216020772ae06e290074b9d446461dd99e60e3e01a7cfb2b2d",
+      "proof_fingerprint": "d316079ce2f0c9a6ded8a7fca56816d19830233027a0512e656dbde3c25ae4c8",
+      "olean_sha256": "d6a668ed6a650613074eca0db4a261b3c2a34cbd4d3cbed4969a0facf158fd44",
+      "platform": "arm64-apple-darwin24.6.0",
+      "sorries": 0,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "built_on": [
+        "lean-claim:112f6dd1b7ff6794"
+      ],
+      "full": true,
+      "reason": "statement, no sorry, standard axioms"
+    },
+    "isotope": {
+      "family": "lean-isotope",
+      "module": "Mathlib.Order.Category.FinBoolAlg",
+      "theorem": "FinBoolAlg.coe_of",
+      "fingerprint": "d316079ce2f0c9a6ded8a7fca56816d19830233027a0512e656dbde3c25ae4c8",
+      "olean_sha256": "d6a668ed6a650613074eca0db4a261b3c2a34cbd4d3cbed4969a0facf158fd44",
+      "platform": "arm64-apple-darwin24.6.0",
+      "lean_version": "4.36.0",
+      "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
+      "mathlib_rev": "fc4f59e577feb1a4956671bc04ac18aaaf8cd842",
+      "address": "lean-claim:c374e18e81d5f061",
+      "built_on": [
+        "lean-isotope:2f5d3e2e330c100a"
+      ],
+      "signer": "mac-studio",
+      "id": "lean-isotope:c6aaa3e86988bb35",
+      "signature": "c6aaa3e86988bb354641bfbeaff96bb2b2553daa7d1ad7d4a0454947253abf52",
+      "signed": 1,
+      "created_at": "2026-12-11T07:35:17Z"
+    }
+  },
+  "resolve": {
+    "found": 1,
+    "verified": true,
+    "built_on": [
+      "lean-isotope:2f5d3e2e330c100a"
+    ]
+  },
+  "witness": {
+    "parent": {
+      "module": "Mathlib.Order.Category.BoolAlg",
+      "source_sha256": "fdbc64b249b7ffef8728b8a1999cb21b114b2a707059c103bfb56b4e8f2dbc6e",
+      "toolchain": {
+        "version": "4.36.0",
+        "commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
+        "platform": "arm64-apple-darwin24.6.0",
+        "arch": "arm64",
+        "os": "apple-darwin24.6.0"
+      },
+      "platform": "arm64-apple-darwin24.6.0",
+      "imports": [
+        {
+          "module": "Mathlib.Order.Category.HeytAlg"
+        },
+        {
+          "module": "Mathlib.Order.Hom.CompleteLattice"
+        }
+      ],
+      "fingerprint": "891a46172f662bb591cc57cf344a86f7fb5ac377daadf6e88f053c201a0b235c",
+      "olean_sha256": "ee68f24804dfcb175ed7c5626179bf7d4ac9355bbf3a2a18bdcce22ad276520a",
+      "olean_path": "/Users/dev/projects/lean-42i/.lake/packages/mathlib/.lake/build/lib/lean/Mathlib/Order/Category/BoolAlg.olean",
+      "node": "mac-studio",
+      "ordinal": null,
+      "speculative": false
+    },
+    "child": {
+      "module": "Mathlib.Order.Category.FinBoolAlg",
+      "source_sha256": "10105632b1974631995890e9127300e3d18e51a2436b76ddad6154b91d3a62a9",
+      "toolchain": {
+        "version": "4.36.0",
+        "commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
+        "platform": "arm64-apple-darwin24.6.0",
+        "arch": "arm64",
+        "os": "apple-darwin24.6.0"
+      },
+      "platform": "arm64-apple-darwin24.6.0",
+      "imports": [
+        {
+          "module": "Mathlib.Data.Fintype.Powerset"
+        },
+        {
+          "module": "Mathlib.Order.Category.BoolAlg"
+        },
+        {
+          "module": "Mathlib.Order.Category.FinBddDistLat"
+        }
+      ],
+      "fingerprint": "d316079ce2f0c9a6ded8a7fca56816d19830233027a0512e656dbde3c25ae4c8",
+      "olean_sha256": "d6a668ed6a650613074eca0db4a261b3c2a34cbd4d3cbed4969a0facf158fd44",
+      "olean_path": "/Users/dev/projects/lean-42i/.lake/packages/mathlib/.lake/build/lib/lean/Mathlib/Order/Category/FinBoolAlg.olean",
+      "node": "Valeries-Mac-Studio.local",
+      "ordinal": null,
+      "speculative": false
+    }
+  },
+  "reading": {
+    "form": "0 \u2248 2f5d3 + c374e + 0i",
+    "parent_isotope_prefix": "2f5d3",
+    "child_claim_prefix": "c374e",
+    "imaginary": 0,
+    "hex_sum": "0xf2d21",
+    "decimal_sum": 994593,
+    "status": "approximate 42i reading; not an arithmetic identity and not a proof",
+    "note": "the prefixes are hash fragments; the zero is the nominal anchor/projection, not the sum of the hex integers"
+  }
+}

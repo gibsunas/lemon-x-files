@@ -1,0 +1,11 @@
+.baml/
+baml_client/
+__pycache__/
+*.pyc
+.pytest_cache/
+.work/
+.store/
+*.olean
+mirrors.db
+mirrors.db-shm
+mirrors.db-wal

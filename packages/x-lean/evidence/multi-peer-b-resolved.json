@@ -1,0 +1,81 @@
+{
+  "peer": {
+    "host": "nanopi",
+    "target": {
+      "address": "lean-target:a4b4c5452ee021f8",
+      "module": "PeerTheorem",
+      "theorem": "peer_add_assoc",
+      "statement": "(a b c : Nat) : a + b + c = a + (b + c)",
+      "statement_sha256": "78eeb3df10896309bde9da4e1bad0d3acbdb8d4f18c279d99aba1d084cd99337",
+      "built_on": [],
+      "status": "paradoxical",
+      "resolved": false,
+      "note": "names a claim that does not yet have a proof sha or build tuple; the ordinal is null until a witness resolves it"
+    },
+    "claim": {
+      "address": "lean-claim:5922aa891f2226f3",
+      "module": "PeerTheorem",
+      "theorem": "peer_add_assoc",
+      "statement": "(a b c : Nat) : a + b + c = a + (b + c)",
+      "statement_sha256": "78eeb3df10896309bde9da4e1bad0d3acbdb8d4f18c279d99aba1d084cd99337",
+      "proof_fingerprint": "d3b8066e17cf487d1fb4780b8c33a55367c68c5c089cc4ab32c7ea177cf6659f",
+      "olean_sha256": "6d9056f0758b3751b1f9b39867590ed8a8fd2c2226a4ad9f144609836ffc5fc5",
+      "platform": "aarch64-unknown-linux-gnu",
+      "sorries": 0,
+      "axioms": [],
+      "built_on": [],
+      "resolves": "lean-target:a4b4c5452ee021f8",
+      "ordinal": "null -> witnessNull",
+      "full": true,
+      "reason": "statement, no sorry, standard axioms"
+    },
+    "witness": {
+      "module": "PeerTheorem",
+      "source_sha256": "f315feffbe060d11c99717ce6680697ac8ca76228e8ec2efadefcd23509a4df0",
+      "toolchain": {
+        "version": "4.36.0",
+        "commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
+        "platform": "aarch64-unknown-linux-gnu",
+        "arch": "aarch64",
+        "os": "unknown-linux-gnu"
+      },
+      "platform": "aarch64-unknown-linux-gnu",
+      "imports": [],
+      "fingerprint": "d3b8066e17cf487d1fb4780b8c33a55367c68c5c089cc4ab32c7ea177cf6659f",
+      "olean_sha256": "6d9056f0758b3751b1f9b39867590ed8a8fd2c2226a4ad9f144609836ffc5fc5",
+      "olean_path": "/tmp/nanopi-b-_8eign66/work/PeerTheorem-2049cb72b6cf/out/PeerTheorem.olean",
+      "node": "nanopi",
+      "ordinal": null,
+      "speculative": false
+    },
+    "seconds": 11.808,
+    "stdout": "'peer_add_assoc' does not depend on any axioms\n"
+  },
+  "isotope": {
+    "family": "lean-isotope",
+    "module": "PeerTheorem",
+    "theorem": "peer_add_assoc",
+    "fingerprint": "d3b8066e17cf487d1fb4780b8c33a55367c68c5c089cc4ab32c7ea177cf6659f",
+    "olean_sha256": "6d9056f0758b3751b1f9b39867590ed8a8fd2c2226a4ad9f144609836ffc5fc5",
+    "platform": "aarch64-unknown-linux-gnu",
+    "lean_version": "4.36.0",
+    "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
+    "mathlib_rev": null,
+    "address": "lean-claim:5922aa891f2226f3",
+    "built_on": [],
+    "signer": "nanopi",
+    "id": "lean-isotope:437adcee5b5ccd8d",
+    "signature": "437adcee5b5ccd8d6e929a4ba74ee3cfbee298b50a6fd28d33243da625db5701",
+    "signed": 1,
+    "created_at": "2026-12-11T07:55:18Z"
+  },
+  "counts": {
+    "witnesses": 0,
+    "mirrors": 0,
+    "identical_mirrors": 0,
+    "isotopes": 5,
+    "signed_isotopes": 5,
+    "targets": 2,
+    "open_targets": 0
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "target": {
+    "address": "lean-target:a4b4c5452ee021f8",
+    "module": "PeerTheorem",
+    "theorem": "peer_add_assoc",
+    "statement": "(a b c : Nat) : a + b + c = a + (b + c)",
+    "statement_sha256": "78eeb3df10896309bde9da4e1bad0d3acbdb8d4f18c279d99aba1d084cd99337",
+    "built_on": [],
+    "status": "paradoxical",
+    "resolved": false,
+    "note": "names a claim that does not yet have a proof sha or build tuple; the ordinal is null until a witness resolves it"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "date": "2026-12-11",
+  "question": "Can jack jump ahead for modules without linking everything?",
+  "answer": "Yes for a module whose import closure is already built. Lean needs the module's transitive imports, not the whole tree. For a leaf whose closure is Mathlib only, no tree library or full link is needed; only the target olean comes back.",
+  "target": {
+    "module": "CompanionTheory.AutomorphicTheory.BesselWaveGrids.InterlacingGrids.FreeFamily",
+    "source": "src/CompanionTheory/AutomorphicTheory/BesselWaveGrids/InterlacingGrids/FreeFamily.lean",
+    "source_bytes": 1706,
+    "tree_deps": 0,
+    "closure": "Mathlib + core only",
+    "seconds": 4,
+    "olean_bytes": 93480,
+    "olean_sha256": "c69600ccd1e4ae0dbf5d64bf538f1488a1e69fa8883ef84d0147032cf271be6c",
+    "linked_back": "only the target olean/ilean; no tree library copied"
+  },
+  "scope": {
+    "missing_ready_small": 3361,
+    "note": "3,361 missing modules with source <=3KB and all deps built; many have zero tree deps and can run with Mathlib alone."
+  },
+  "limit": "A module with missing imports cannot be jumped to. For a module with tree deps, the minimum is its transitive closure, not the whole tree; stream that closure or use the cached tree lib."
+}

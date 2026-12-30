@@ -1,0 +1,120 @@
+{
+  "date": "2026-12-11",
+  "original_goal": {
+    "address": "lean-target:bd506b7d6d9fec8d",
+    "module": "PeerTheorem",
+    "theorem": "peer_add_comm_assoc",
+    "statement": "(a b c : Nat) : a + b + c = b + a + c",
+    "statement_sha256": "49da7a2fcea9b261c5f703a529af038835c9e616fb61b55452cab68d43511c17",
+    "built_on": [
+      "lean-target:69e6f0f20f958fef"
+    ],
+    "status": "paradoxical",
+    "resolved": false,
+    "note": "names a claim that does not yet have a proof sha or build tuple; the ordinal is null until a witness resolves it"
+  },
+  "retargeted_goal": {
+    "address": "lean-target:7789a89f6451adaa",
+    "module": "PeerTheorem",
+    "theorem": "peer_add_comm_assoc",
+    "statement": "(a b c : Nat) : a + b + c = b + a + c",
+    "statement_sha256": "49da7a2fcea9b261c5f703a529af038835c9e616fb61b55452cab68d43511c17",
+    "built_on": [
+      "lean-claim:55eed1c80079850e"
+    ],
+    "status": "paradoxical",
+    "resolved": false,
+    "note": "names a claim that does not yet have a proof sha or build tuple; the ordinal is null until a witness resolves it"
+  },
+  "claim": {
+    "address": "lean-claim:87b7e0befb50d3f8",
+    "module": "PeerTheorem",
+    "theorem": "peer_add_comm_assoc",
+    "statement": "(a b c : Nat) : a + b + c = b + a + c",
+    "statement_sha256": "49da7a2fcea9b261c5f703a529af038835c9e616fb61b55452cab68d43511c17",
+    "proof_fingerprint": "cd25d55ff2a3c5c4e3d9022ee8a1c4f0a39de5b0a276ab77e086855f37b083ab",
+    "olean_sha256": "92863ad9c405c33846282ec76b3825332284f0c246c688f9185953fcf460dc7d",
+    "platform": "x86_64-unknown-linux-gnu",
+    "sorries": 0,
+    "axioms": [],
+    "built_on": [
+      "lean-claim:55eed1c80079850e"
+    ],
+    "resolves": "lean-target:7789a89f6451adaa",
+    "ordinal": "null -> witnessNull",
+    "full": true,
+    "reason": "statement, no sorry, standard axioms"
+  },
+  "isotope": {
+    "family": "lean-isotope",
+    "module": "PeerTheorem",
+    "theorem": "peer_add_comm_assoc",
+    "fingerprint": "cd25d55ff2a3c5c4e3d9022ee8a1c4f0a39de5b0a276ab77e086855f37b083ab",
+    "olean_sha256": "92863ad9c405c33846282ec76b3825332284f0c246c688f9185953fcf460dc7d",
+    "platform": "x86_64-unknown-linux-gnu",
+    "lean_version": "4.36.0",
+    "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
+    "mathlib_rev": null,
+    "address": "lean-claim:87b7e0befb50d3f8",
+    "built_on": [
+      "lean-isotope:01004732d7e56ab2"
+    ],
+    "signer": "jack",
+    "id": "lean-isotope:c23a7ee23b51330b",
+    "signature": "c23a7ee23b51330bc2b1927cd2b072a0fc6a52fa687dd8a84feaabc760caebe6",
+    "signed": 1,
+    "created_at": "2026-12-11T08:10:27Z"
+  },
+  "trajectory": [
+    {
+      "from_address": "lean-target:bd506b7d6d9fec8d",
+      "to_address": "lean-target:7789a89f6451adaa",
+      "parent": "lean-target:69e6f0f20f958fef",
+      "claim": "lean-claim:55eed1c80079850e",
+      "created_at": "2026-12-11T08:11:02Z"
+    }
+  ],
+  "final_resume": {
+    "ok": true,
+    "next": [],
+    "blocked": [],
+    "retargeted": [],
+    "resolved": [
+      "lean-target:69e6f0f20f958fef",
+      "lean-target:7789a89f6451adaa"
+    ],
+    "claimed": [
+      "lean-claim:55eed1c80079850e",
+      "lean-claim:87b7e0befb50d3f8"
+    ],
+    "note": "the next list is already retargeted on claims; a peer does not need the reverse plan"
+  },
+  "counts": {
+    "witnesses": 0,
+    "mirrors": 0,
+    "identical_mirrors": 0,
+    "isotopes": 9,
+    "signed_isotopes": 9,
+    "targets": 5,
+    "open_targets": 0,
+    "retargets": 1
+  },
+  "note": "the peer picked up the retargeted goal; the original plan was not replayed",
+  "retargeted_targets": [
+    {
+      "address": "lean-target:bd506b7d6d9fec8d",
+      "module": "PeerTheorem",
+      "theorem": "peer_add_comm_assoc",
+      "statement_sha256": "49da7a2fcea9b261c5f703a529af038835c9e616fb61b55452cab68d43511c17",
+      "built_on": [
+        "lean-target:69e6f0f20f958fef"
+      ],
+      "owner": "mac-studio",
+      "snapshot": null,
+      "status": "retargeted",
+      "resolved_by": null,
+      "created_at": "2026-12-11T08:10:13Z",
+      "superseded_by": "lean-target:7789a89f6451adaa"
+    }
+  ]
+}

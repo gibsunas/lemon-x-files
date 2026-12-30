@@ -1,0 +1,19 @@
+{
+  "date": "2026-12-11",
+  "context": "the live Mac Studio build was running lake build +Main:olean with 10 Lean processes and about 20 GiB free; a module missing from that build was retried on jack",
+  "host": "jack",
+  "platform": "x86_64-unknown-linux-gnu",
+  "module": "ReciprocityTheory.ReductiveGroups.DiscreteSeries.LaplaceOperators.BesselVectors.ClmInt",
+  "source": "src/ReciprocityTheory/ReductiveGroups/DiscreteSeries/LaplaceOperators/BesselVectors/ClmInt.lean",
+  "closure": "Mathlib only; the Mac Studio's 4.33.1 Mathlib cache was already streamed to jack",
+  "ok": false,
+  "failure_class": "BUILD_FAILED",
+  "seconds": 7.731,
+  "diagnostics": {
+    "errors": 1,
+    "warnings": 1,
+    "sorries": 0
+  },
+  "error": "ClmInt.lean:49:40: Type mismatch: norm_smul_le ... has type ... <= ‖?m.430‖ * ‖?m.431‖ but is expected to have type @norm (V →L[ℂ] V) ContinuousLinearMap.hasOpNorm (s p • A p) <= ‖s p‖ * ‖A p‖",
+  "interpretation": "The retry loop reached a real source/API failure in 7.7 s, not a disk or core failure. A resource-failed module is the case this loop is for: the closure is reused, only the one module is compiled, and the result is verified before linking. A source failure still needs a code fix."
+}

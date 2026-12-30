@@ -1,0 +1,214 @@
+#!/usr/bin/env python3
+"""Streaming overlapping export chunks for con-leche / con-ron.
+
+A prefix of a Lean ndjson export is a valid export, but a whole 99.7 GB export
+can exceed a checker's arena capacity. Each chunk here is:
+
+    base_prefix + batch_i
+
+so chunks overlap on `base_prefix` (keeping every declaration reference
+resolvable) while `batch_i` partitions the rest. Every chunk is a valid,
+prefix-ordered export under `max_lines`; coverage is the union of declarations
+across chunks, never the sum of chunk sizes.
+"""
+
+import hashlib
+import json
+import os
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
+import time
+
+NAME_RE = re.compile(r'"name"\s*:\s*"([^"]+)"')
+
+
+def sha256_file(path, limit=None):
+    h = hashlib.sha256()
+    n = 0
+    with open(path, "rb") as fh:
+        for line in fh:
+            h.update(line)
+            n += 1
+            if limit is not None and n >= limit:
+                break
+    return h.hexdigest(), n
+
+
+def declarations_in(path):
+    names = []
+    with open(path, "r", encoding="utf-8", errors="replace") as fh:
+        for line in fh:
+            m = NAME_RE.search(line[:4096])
+            if m:
+                names.append(m.group(1))
+    return names
+
+
+def _copy_reflink_or_stream(src, dest):
+    """Prefer a CoW clone so a shared base prefix is not duplicated on disk."""
+    if shutil.which("cp"):
+        for flags in (["-c"], ["--reflink=auto"]):
+            proc = subprocess.run(["cp", *flags, str(src), str(dest)],
+                                  capture_output=True)
+            if proc.returncode == 0 and dest.is_file():
+                return
+    with open(src, "rb") as a, open(dest, "wb") as b:
+        shutil.copyfileobj(a, b, 1 << 20)
+
+
+def build_chunks(export, out_dir, max_lines, base_lines, batch_lines,
+                 checker="con-ron", toolchain="4.37.0-rc2", platform=None):
+    """Stream an export once into base + batch files, then assemble chunk files.
+
+    `max_lines` must be >= base_lines + batch_lines (the measured arena ceiling).
+    Returns a manifest with descriptors for every chunk.
+    """
+    if batch_lines < 1 or base_lines < 0 or max_lines < base_lines + batch_lines:
+        raise ValueError("max_lines must be >= base_lines + batch_lines")
+    export = pathlib.Path(export)
+    out_dir = pathlib.Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    base_path = out_dir / "base.ndjson"
+    batch_paths = []
+
+    # Single streaming pass over the whole export.
+    with open(export, "r", encoding="utf-8", errors="replace") as fh:
+        with open(base_path, "w", encoding="utf-8") as base_out:
+            for _ in range(base_lines):
+                line = fh.readline()
+                if not line:
+                    break
+                base_out.write(line)
+        batch_no, written = 0, 0
+        batch_out = None
+        for line in fh:
+            if batch_out is None:
+                batch_path = out_dir / ("batch_%04d.ndjson" % batch_no)
+                batch_out = open(batch_path, "w", encoding="utf-8")
+                batch_paths.append(batch_path)
+            batch_out.write(line)
+            written += 1
+            if written >= batch_lines:
+                batch_out.close()
+                batch_out = None
+                written = 0
+                batch_no += 1
+        if batch_out is not None:
+            batch_out.close()
+
+    base_sha, base_count = sha256_file(base_path)
+    base_decls = declarations_in(base_path)
+    chunks = []
+    for idx, batch_path in enumerate(batch_paths):
+        chunk_path = out_dir / ("chunk_%04d.ndjson" % idx)
+        _copy_reflink_or_stream(base_path, chunk_path)
+        with open(batch_path, "rb") as src, open(chunk_path, "ab") as dst:
+            shutil.copyfileobj(src, dst, 1 << 20)
+        sha, count = sha256_file(chunk_path)
+        if sha != base_sha and count < base_count:
+            raise RuntimeError("chunk %s is shorter than its base" % chunk_path)
+        chunks.append({
+            "chunk_id": "chunk_%04d" % idx,
+            "path": str(chunk_path),
+            "sha256": sha,
+            "lines": count,
+            "base_sha256": base_sha,
+            "base_lines": base_count,
+            "batch_path": str(batch_path),
+            "checker": checker,
+            "toolchain": toolchain,
+            "platform": platform,
+            "declarations": base_decls + declarations_in(batch_path),
+        })
+    return {
+        "source": str(export),
+        "base": {"path": str(base_path), "sha256": base_sha, "lines": base_count,
+                 "declarations": base_decls},
+        "max_lines": max_lines,
+        "chunks": chunks,
+    }
+
+
+def verify_chunks(manifest):
+    """Re-hash every chunk; a corrupted artifact is refused, never checked."""
+    for desc in manifest["chunks"]:
+        sha, lines = sha256_file(desc["path"])
+        if sha != desc["sha256"]:
+            raise ValueError("chunk %s hash mismatch" % desc["chunk_id"])
+        if desc["lines"] != lines:
+            raise ValueError("chunk %s line count mismatch" % desc["chunk_id"])
+        if lines > manifest["max_lines"]:
+            raise ValueError("chunk %s exceeds max_lines" % desc["chunk_id"])
+    return len(manifest["chunks"])
+
+
+def write_manifest(manifest, path):
+    pathlib.Path(path).write_text(json.dumps(manifest, indent=2) + "\n")
+
+
+def read_manifest(path):
+    return json.loads(pathlib.Path(path).read_text())
+
+
+def chunk_units(manifest):
+    """plan_unit rows for the coordinator; expected_sha256 gates the checker."""
+    return [{"unit_id": c["chunk_id"], "module": c["chunk_id"],
+             "expected_sha256": c["sha256"]} for c in manifest["chunks"]]
+
+
+def check_chunk(desc, checker_cmd, expected_sha=None, timeout=None,
+                toolchain="4.37.0-rc2", platform=None):
+    """Run one pinned checker on one chunk and return a runner result dict.
+
+    A 'declined' verdict is not a pass or a rejection: it is reported with an
+    error_class so the coordinator marks the range declined and re-splits it.
+    """
+    sha, _ = sha256_file(desc["path"])
+    want = expected_sha or desc["sha256"]
+    if sha != want:
+        return {"unit_id": desc["chunk_id"], "sha256": sha, "ok": False,
+                "error_class": "HASH_MISMATCH: expected %s, got %s" % (want, sha)}
+    cmd = [str(x) for x in checker_cmd] + [desc["path"]]
+    started = time.monotonic()
+    try:
+        proc = subprocess.run(cmd, text=True, capture_output=True, timeout=timeout)
+        rc, out, err = proc.returncode, proc.stdout, proc.stderr
+    except subprocess.TimeoutExpired as exc:
+        out, err = exc.stdout or "", exc.stderr or ""
+        rc = 124
+        err += "\ntimeout after %ss" % timeout
+    elapsed_ms = int((time.monotonic() - started) * 1000)
+    text = out + err
+    log_sha = hashlib.sha256(text.encode("utf-8", "replace")).hexdigest()
+    decls = set(desc.get("declarations") or [])
+    coverage = [{"declaration": d, "sha256": hashlib.sha256(d.encode()).hexdigest(),
+                 "checker": desc.get("checker", "con-ron")} for d in sorted(decls)]
+    if rc == 0:
+        ok, error_class = True, None
+    else:
+        ok = False
+        m = re.search(r"declined:[^\r\n]*", text)
+        error_class = ("declined: " + m.group(0).split("declined:", 1)[1].strip()
+                       if m else "failed: exit %d" % rc)
+    return {
+        "unit_id": desc["chunk_id"],
+        "sha256": sha,
+        "toolchain": desc.get("toolchain") or toolchain,
+        "platform": desc.get("platform") or platform,
+        "ok": ok,
+        "error_class": error_class,
+        "elapsed_ms": elapsed_ms,
+        "coverage": coverage,
+        "observations": [{
+            "tool": desc.get("checker", "checker"),
+            "ok": bool(ok),
+            "input_sha256": want,
+            "output_sha256": log_sha,
+            "failure_class": error_class,
+            "elapsed_ms": elapsed_ms,
+        }],
+        "log_tail": text[-2000:],
+    }

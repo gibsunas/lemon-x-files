@@ -1,0 +1,129 @@
+{
+  "collection": {
+    "id": "lean-claim-batch:tree-e85e58518fd6e53d",
+    "name": "tree-theorem-claims",
+    "owner": "mac-studio",
+    "purpose": "a parent theorem and a child theorem that builds on its address",
+    "snapshot": "2026-12-11",
+    "rule": "a set of theorem claims carried together at one snapshot",
+    "may_be_empty": false,
+    "count": 2
+  },
+  "claims": [
+    {
+      "address": "lean-claim:e85e58518fd6e53d",
+      "module": "ReciprocityTheory.CommutativeAlgebra.MaximalIdealSquares.RingKrullDimQuotientSpanSingletonAddOne",
+      "theorem": "ReciprocityTheory.CA.AB.RegA.IsRegularLocalRing.spanFinrank_span_finset_le",
+      "statement": "{R : Type*} [CommRing R] (s : Finset R) : Submodule.spanFinrank (Ideal.span (s : Set R)) \u2264 s.card",
+      "statement_sha256": "43eb2c09d2f28df54005fe2660875eadddc7e6c36c90c91cc8053f9d1ab923c0",
+      "proof_fingerprint": "8f829bd94403644a6b9870308f0d686d728ad60eb501d0a43c6e92eb1613440c",
+      "olean_sha256": "5f114c1cda3af2afe760d5c131d7e7652742e48eed75b051103617f5f8e8b7c4",
+      "platform": "arm64-apple-darwin24.6.0",
+      "sorries": 0,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "built_on": [],
+      "full": true,
+      "reason": "statement, no sorry, standard axioms"
+    },
+    {
+      "address": "lean-claim:11ae8864b4fd6011",
+      "module": "TreeClaimProbe",
+      "theorem": "probe_span_le",
+      "statement": "{R : Type*} [CommRing R] (s : Finset R) : Submodule.spanFinrank (Ideal.span (s : Set R)) \u2264 s.card",
+      "statement_sha256": "43eb2c09d2f28df54005fe2660875eadddc7e6c36c90c91cc8053f9d1ab923c0",
+      "proof_fingerprint": "0f36a1b31bb84f6d18fed615f30d169c502ca48749847b1d1cd270e3d28712dd",
+      "olean_sha256": "61cad05cd5f86f06d23b1d96f8a910657fffca93555f4e10b7cf0155653f1a10",
+      "platform": "arm64-apple-darwin24.6.0",
+      "sorries": 0,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "built_on": [
+        "lean-claim:e85e58518fd6e53d"
+      ],
+      "full": true,
+      "reason": "statement, no sorry, standard axioms"
+    }
+  ],
+  "edges": [
+    {
+      "kind": "composes",
+      "from": "lean-claim:11ae8864b4fd6011",
+      "to": "lean-claim:e85e58518fd6e53d"
+    },
+    {
+      "kind": "composes",
+      "from": "lean-claim:e85e58518fd6e53d",
+      "to": "ReciprocityTheory.CommutativeAlgebra.MaximalIdealSquares.RingKrullDimQuotientSpanSingletonAddOne"
+    },
+    {
+      "kind": "composes",
+      "from": "lean-claim:11ae8864b4fd6011",
+      "to": "TreeClaimProbe"
+    }
+  ],
+  "address_moves": {
+    "parent": "lean-claim:e85e58518fd6e53d",
+    "parent_alt": "lean-claim:9c79c1fcca86ff25",
+    "child": "lean-claim:11ae8864b4fd6011",
+    "child_alt": "lean-claim:410393b5afe2e3b2",
+    "child_moves": true
+  },
+  "witness": {
+    "parent": {
+      "module": "ReciprocityTheory.CommutativeAlgebra.MaximalIdealSquares.RingKrullDimQuotientSpanSingletonAddOne",
+      "source_sha256": "30e59e5daba623a4acfc910d7492eb9c117432a7c0c01a5a75e8eb978605d234",
+      "toolchain": {
+        "version": "4.33.1",
+        "commit": "819816b2e0a3bf405af45ae5c7af2491d8f5bee6",
+        "platform": "arm64-apple-darwin24.6.0",
+        "arch": "arm64",
+        "os": "apple-darwin24.6.0"
+      },
+      "platform": "arm64-apple-darwin24.6.0",
+      "imports": [
+        {
+          "module": "Mathlib"
+        }
+      ],
+      "fingerprint": "8f829bd94403644a6b9870308f0d686d728ad60eb501d0a43c6e92eb1613440c",
+      "olean_sha256": "5f114c1cda3af2afe760d5c131d7e7652742e48eed75b051103617f5f8e8b7c4",
+      "olean_path": "/Users/dev/rh-external-pinned-build/repo/.lake/build/lib/lean/ReciprocityTheory/CommutativeAlgebra/MaximalIdealSquares/RingKrullDimQuotientSpanSingletonAddOne.olean",
+      "node": "mac-studio",
+      "ordinal": null,
+      "speculative": false
+    },
+    "child": {
+      "module": "TreeClaimProbe",
+      "source_sha256": "20d65112edff4020eb5c23f22c8a49703f82b10445b7928937276063e92e7587",
+      "toolchain": {
+        "version": "4.33.1",
+        "commit": "819816b2e0a3bf405af45ae5c7af2491d8f5bee6",
+        "platform": "arm64-apple-darwin24.6.0",
+        "arch": "arm64",
+        "os": "apple-darwin24.6.0"
+      },
+      "platform": "arm64-apple-darwin24.6.0",
+      "imports": [
+        {
+          "module": "ReciprocityTheory.CommutativeAlgebra.MaximalIdealSquares.RingKrullDimQuotientSpanSingletonAddOne",
+          "fingerprint": "8f829bd94403644a6b9870308f0d686d728ad60eb501d0a43c6e92eb1613440c",
+          "olean_sha256": "5f114c1cda3af2afe760d5c131d7e7652742e48eed75b051103617f5f8e8b7c4",
+          "path": "/Users/dev/rh-external-pinned-build/repo/.lake/build/lib/lean/ReciprocityTheory/CommutativeAlgebra/MaximalIdealSquares/RingKrullDimQuotientSpanSingletonAddOne.olean"
+        }
+      ],
+      "fingerprint": "0f36a1b31bb84f6d18fed615f30d169c502ca48749847b1d1cd270e3d28712dd",
+      "olean_sha256": "61cad05cd5f86f06d23b1d96f8a910657fffca93555f4e10b7cf0155653f1a10",
+      "olean_path": "/var/folders/m9/nkvdlg651dv7ppkv8_5_4d940000gr/T/tree-claims-h6_8hn6p/work/TreeClaimProbe-fbd6d8dec20e/out/TreeClaimProbe.olean",
+      "node": "mac-studio",
+      "ordinal": null,
+      "speculative": false
+    }
+  }
+}
