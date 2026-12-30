@@ -259,6 +259,55 @@ def report(con, plan_id):
     }
 
 
+def download_plan(con, plan_id, node, goal_sha=None, include_local=False):
+    """Pre-indexed byte ranges this node still needs, derived from assignment.
+
+    Ranges are deduplicated by frame key (the shared base is listed once) and
+    filtered by cache_index.state so repeat rounds download less.
+    """
+    plan = con.execute(q(con, "select goal_packet_sha from plan where id = ?"),
+                       (plan_id,)).fetchone()
+    if plan is None:
+        raise Refused("UNKNOWN_PLAN", plan_id)
+    goal_sha = goal_sha or plan["goal_packet_sha"]
+    shards = [r["shard"] for r in con.execute(
+        q(con, """select shard from scan_range
+                  where plan_id = ? and node = ? and status != 'done'"""),
+        (plan_id, node),
+    ).fetchall()]
+    chunks = []
+    if shards:
+        marks = ",".join("?" for _ in shards)
+        chunks = [r["unit_id"] for r in con.execute(
+            q(con, "select unit_id from plan_unit where plan_id = ? and shard in (%s)" % marks),
+            [plan_id, *shards],
+        ).fetchall()]
+    by_key = {}
+    for entry in mirror_store.cache_index_entries(con, goal_sha):
+        by_key[entry["key"]] = entry
+    needed = {}
+    for chunk_id in chunks:
+        # base frame is shared by every chunk; batch frame is unique to this chunk.
+        keys = ["base"] + [e["key"] for e in by_key.values() if e.get("chunk_id") == chunk_id]
+        for key in keys:
+            entry = by_key.get(key)
+            if entry is None:
+                raise Refused("CACHE_INDEX_GAP", "no frame index for %s/%s" % (chunk_id, key))
+            if include_local or entry["state"] != "local":
+                needed[key] = dict(entry, sha256=entry["sha256"],
+                                   uncompressed_sha256=entry["sha256"],
+                                   chunk_id=chunk_id if key != "base" else None)
+    ordered = sorted(needed.values(), key=lambda e: (e.get("byte_start") or 0, e["key"]))
+    return {
+        "plan_id": plan_id,
+        "node": node,
+        "goal_packet_sha": goal_sha,
+        "chunks": chunks,
+        "ranges": ordered,
+        "frames_sha256": by_key["base"].get("frame_sha256") if by_key else None,
+    }
+
+
 def main(argv=None):
     import argparse
     import json
@@ -297,6 +346,13 @@ def main(argv=None):
     rp = sub.add_parser("report")
     rp.add_argument("--plan-id", required=True)
 
+    dl = sub.add_parser("download-plan")
+    dl.add_argument("--plan-id", required=True)
+    dl.add_argument("--node", required=True)
+    dl.add_argument("--goal-sha")
+    dl.add_argument("--include-local", action="store_true")
+    dl.add_argument("--out")
+
     args = p.parse_args(argv)
     con = db.connect(args.db)
     try:
@@ -319,6 +375,11 @@ def main(argv=None):
             out = commit_task(con, packet, result, args.node)
         elif args.cmd == "release":
             out = {"released": release_expired(con, args.plan_id, args.lease_seconds)}
+        elif args.cmd == "download-plan":
+            out = download_plan(con, args.plan_id, args.node,
+                                goal_sha=args.goal_sha, include_local=args.include_local)
+            if args.out:
+                pathlib.Path(args.out).write_text(json.dumps(out, indent=2) + "\n")
         else:
             out = report(con, args.plan_id)
         print(json.dumps(out))

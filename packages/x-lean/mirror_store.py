@@ -205,6 +205,26 @@ create table if not exists commit_record (
 );
 create index if not exists commit_record_sha_idx on commit_record(sha256);
 
+-- Pre-index of frame ranges in the shared cache, keyed by module/chunk and hashes.
+create table if not exists cache_index (
+  goal_packet_sha   text not null,
+  key               text not null,
+  chunk_id          text,
+  sha256            text not null,
+  frame_sha256      text,
+  byte_start        integer,
+  byte_end          integer,
+  line_start        integer,
+  line_end          integer,
+  lines             integer,
+  size              integer,
+  path              text,
+  state             text not null default 'cold',
+  node              text,
+  primary key (goal_packet_sha, key, sha256)
+);
+create index if not exists cache_index_chunk_idx on cache_index(chunk_id, state);
+
 -- Work started after a unit's hash was already committed is wasted work.
 create table if not exists work_log (
   unit_id           text not null,
@@ -816,6 +836,40 @@ def is_committed(con, unit_id, sha256):
         "select 1 from commit_record where unit_id = ? and sha256 = ?",
         (unit_id, sha256),
     ).fetchone())
+
+
+def record_cache_index(con, goal_packet_sha, entries):
+    """entries: [{key, chunk_id?, sha256, frame_sha256?, byte_start?, byte_end?,
+                 line_start?, line_end?, size?, path?, state?}]"""
+    con.executemany(
+        """insert or ignore into cache_index
+           (goal_packet_sha, key, chunk_id, sha256, frame_sha256, byte_start,
+            byte_end, line_start, line_end, lines, size, path, state)
+           values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+        [(goal_packet_sha, e["key"], e.get("chunk_id"),
+          e.get("sha256") or e["uncompressed_sha256"],
+          e.get("frame_sha256"), e.get("byte_start"), e.get("byte_end"),
+          e.get("line_start"), e.get("line_end"), e.get("lines"),
+          e.get("size"), e.get("path"), e.get("state", "cold")) for e in entries],
+    )
+    con.commit()
+
+
+def cache_index_entries(con, goal_packet_sha, state=None):
+    sql = "select * from cache_index where goal_packet_sha = ?"
+    args = [goal_packet_sha]
+    if state is not None:
+        sql += " and state = ?"
+        args.append(state)
+    return [dict(r) for r in con.execute(sql + " order by coalesce(byte_start, 0), key", args).fetchall()]
+
+
+def mark_cache_entry(con, goal_packet_sha, key, sha256, state="local", node=None):
+    con.execute(
+        "update cache_index set state = ?, node = ? where goal_packet_sha = ? and key = ? and sha256 = ?",
+        (state, node, goal_packet_sha, key, sha256),
+    )
+    con.commit()
 
 
 def wasted_work(con):

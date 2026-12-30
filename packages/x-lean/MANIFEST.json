@@ -39,6 +39,7 @@
     "coordinator.py",
     "runner.py",
     "chunker.py",
+    "prefetch.py",
     "checker_executor.py",
     "scripts/mirror_pair.py",
     "scripts/stream_pair.py"
@@ -55,7 +56,8 @@
     "tests/test_db.py",
     "tests/test_cli.py",
     "tests/test_chunker.py",
-    "tests/test_loop.py"
+    "tests/test_loop.py",
+    "tests/test_prefetch.py"
   ],
   "isotopes": [
     "isotopes/lean-build.isotopes.json"
