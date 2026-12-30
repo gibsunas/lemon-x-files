@@ -371,6 +371,15 @@ def chunk_units(manifest):
              "expected_sha256": c["sha256"]} for c in manifest["chunks"]]
 
 
+def checker_command(checker_cmd, path):
+    cmd = [str(x) for x in checker_cmd]
+    jobs = os.environ.get("XLEAN_CHECKER_JOBS")
+    if jobs and (cmd[0].endswith("con-leche") or cmd[0].endswith("con-ron")
+                 or cmd[0] in ("con-leche", "con-ron")):
+        cmd += ["--jobs=%s" % jobs]
+    return cmd + [str(path)]
+
+
 def check_chunk(desc, checker_cmd, expected_sha=None, timeout=None,
                 toolchain="4.37.0-rc2", platform=None):
     """Run one pinned checker on one chunk and return a runner result dict.
@@ -383,7 +392,7 @@ def check_chunk(desc, checker_cmd, expected_sha=None, timeout=None,
     if sha != want:
         return {"unit_id": desc["chunk_id"], "sha256": sha, "ok": False,
                 "error_class": "HASH_MISMATCH: expected %s, got %s" % (want, sha)}
-    cmd = [str(x) for x in checker_cmd] + [desc["path"]]
+    cmd = checker_command(checker_cmd, desc["path"])
     started = time.monotonic()
     try:
         proc = subprocess.run(cmd, text=True, capture_output=True, timeout=timeout)

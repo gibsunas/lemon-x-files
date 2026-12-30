@@ -87,6 +87,22 @@ class ChunkerTest(unittest.TestCase):
         self.assertFalse(res["ok"])
         self.assertIn("HASH_MISMATCH", res["error_class"])
 
+    def test_checker_command_adds_jobs_only_for_real_kernels(self):
+        old = os.environ.get("XLEAN_CHECKER_JOBS")
+        os.environ["XLEAN_CHECKER_JOBS"] = "32"
+        try:
+            self.assertEqual(chunker.checker_command(["con-leche"], "a.ndjson"),
+                             ["con-leche", "--jobs=32", "a.ndjson"])
+            self.assertEqual(chunker.checker_command(["/opt/v4.37/bin/con-ron"], "a.ndjson"),
+                             ["/opt/v4.37/bin/con-ron", "--jobs=32", "a.ndjson"])
+            self.assertEqual(chunker.checker_command([sys.executable, "fake.py"], "a.ndjson"),
+                             [sys.executable, "fake.py", "a.ndjson"])
+        finally:
+            if old is None:
+                os.environ.pop("XLEAN_CHECKER_JOBS", None)
+            else:
+                os.environ["XLEAN_CHECKER_JOBS"] = old
+
     def test_resplit_after_declined_reaches_full_coverage(self):
         # First pass exceeds a strict ceiling -> declined; resplit with smaller batches.
         too_big = self.build(base=5, batch=15, ceiling=20)
