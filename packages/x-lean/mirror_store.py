@@ -124,6 +124,95 @@ create table if not exists artifact (
 create index if not exists artifact_module_idx
   on artifact(module, fingerprint, platform);
 create index if not exists artifact_state_idx on artifact(state, pinned);
+
+-- Coordinator / range-scan layer. Completed units are committed once and never
+-- discarded: a crash, re-plan or topology change only reassigns uncommitted work.
+create table if not exists plan (
+  id                text primary key,
+  goal_packet_sha   text not null,
+  shard_count       integer not null,
+  created_at        text not null
+);
+
+create table if not exists assignment (
+  plan_id           text not null,
+  module            text not null,
+  shard             integer not null,
+  node              text not null,
+  primary key (plan_id, module)
+);
+create index if not exists assignment_shard_idx on assignment(plan_id, shard);
+
+create table if not exists plan_unit (
+  plan_id           text not null,
+  unit_id           text not null,
+  module            text not null,
+  expected_sha256   text,
+  shard             integer not null,
+  primary key (plan_id, unit_id)
+);
+create index if not exists plan_unit_shard_idx on plan_unit(plan_id, shard);
+
+create table if not exists scan_range (
+  range_id          text primary key,
+  plan_id           text not null,
+  shard             integer not null,
+  node              text,
+  status            text not null,
+  module_sha256     text,
+  unit_count        integer not null default 0,
+  attempts          integer not null default 0,
+  elapsed_ms        integer,
+  error_class       text,
+  started_at        text,
+  finished_at       text
+);
+create index if not exists scan_range_plan_idx on scan_range(plan_id, status);
+
+-- Append-only test data: every x-lean tool call's input/output hashes and verdict.
+create table if not exists observation (
+  id                integer primary key autoincrement,
+  range_id          text,
+  tool              text not null,
+  input_sha256      text,
+  output_sha256     text,
+  ok                integer not null,
+  failure_class     text,
+  elapsed_ms        integer,
+  node              text,
+  recorded_at       text not null
+);
+create index if not exists observation_range_idx on observation(range_id);
+
+-- Overlap-safe coverage: union by declaration hash, never sum chunk counts.
+create table if not exists coverage (
+  declaration       text not null,
+  sha256            text not null,
+  checker           text not null,
+  range_id          text,
+  primary key (declaration, sha256, checker)
+);
+
+-- The commit gate. Once a unit's hash is committed, it is never recomputed.
+create table if not exists commit_record (
+  unit_id           text not null,
+  sha256            text not null,
+  node              text not null,
+  toolchain         text,
+  platform          text,
+  committed_at      text not null,
+  primary key (unit_id, sha256)
+);
+create index if not exists commit_record_sha_idx on commit_record(sha256);
+
+-- Work started after a unit's hash was already committed is wasted work.
+create table if not exists work_log (
+  unit_id           text not null,
+  sha256            text not null,
+  node              text not null,
+  started_at        text not null,
+  primary key (unit_id, sha256, node)
+);
 """
 
 
@@ -138,8 +227,12 @@ def canonical(obj):
 def connect(db):
     path = pathlib.Path(db).expanduser()
     path.parent.mkdir(parents=True, exist_ok=True)
-    con = sqlite3.connect(str(path))
+    con = sqlite3.connect(str(path), timeout=30.0)
     con.row_factory = sqlite3.Row
+    # WAL lets many runners read the shared DB while the coordinator writes;
+    # busy_timeout keeps a burst of commits from failing with "database is locked".
+    con.execute("pragma journal_mode=wal")
+    con.execute("pragma busy_timeout=30000")
     con.executescript(SCHEMA)
     cols = {row[1] for row in con.execute("pragma table_info(mirror)")}
     if "artifact_identical" not in cols:
@@ -576,6 +669,153 @@ def mark_artifact(con, sha, state=None, pinned=None, local_path=None):
     return query_artifacts(con, sha=sha, limit=1)
 
 
+# --- coordinator / range-scan helpers -------------------------------------
+
+
+def shard_for_module(module, shard_count):
+    """Stable virtual shard: depends on module and shard_count, never the node roster."""
+    if shard_count < 1:
+        raise ValueError("shard_count must be >= 1")
+    return int(hashlib.sha256(module.encode("utf-8")).hexdigest()[:16], 16) % shard_count
+
+
+def record_plan(con, plan_id, goal_packet_sha, shard_count):
+    con.execute("insert or ignore into plan values (?, ?, ?, ?)",
+                (plan_id, goal_packet_sha, int(shard_count), now()))
+    con.commit()
+
+
+def record_assignment(con, plan_id, rows):
+    """rows: [{module, shard, node}] — reassigning a shard never invalidates commits."""
+    con.executemany(
+        "insert or replace into assignment (plan_id, module, shard, node) values (?, ?, ?, ?)",
+        [(plan_id, r["module"], int(r["shard"]), r["node"]) for r in rows],
+    )
+    con.commit()
+
+
+def record_plan_units(con, plan_id, rows):
+    """rows: [{unit_id, module, expected_sha256?, shard}] — content-addressed work units."""
+    con.executemany(
+        """insert or replace into plan_unit
+           (plan_id, unit_id, module, expected_sha256, shard) values (?, ?, ?, ?, ?)""",
+        [(plan_id, r.get("unit_id") or r["module"], r["module"],
+          r.get("expected_sha256"), int(r["shard"])) for r in rows],
+    )
+    con.commit()
+
+
+def plan_units(con, plan_id, shard):
+    return [dict(r) for r in con.execute(
+        "select * from plan_unit where plan_id = ? and shard = ? order by unit_id",
+        (plan_id, int(shard)),
+    ).fetchall()]
+
+
+def record_range(con, range_id, plan_id, shard, status, node=None, module_sha256=None,
+                 unit_count=0, elapsed_ms=None, error_class=None, bump_attempts=True):
+    """Commit a range state transition. A 'done' range is never downgraded."""
+    cur = con.execute("select status, attempts from scan_range where range_id = ?", (range_id,))
+    row = cur.fetchone()
+    if row and row["status"] == "done":
+        return False
+    attempts = ((int(row["attempts"]) + (1 if bump_attempts else 0)) if row else 1)
+    con.execute(
+        """insert or replace into scan_range
+           (range_id, plan_id, shard, node, status, module_sha256, unit_count,
+            attempts, elapsed_ms, error_class, started_at, finished_at)
+           values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+        (range_id, plan_id, int(shard), node, status, module_sha256, int(unit_count),
+         attempts, elapsed_ms, error_class,
+         now() if status in ("running", "done", "declined", "failed") else None,
+         now() if status in ("done", "declined", "failed") else None),
+    )
+    con.commit()
+    return True
+
+
+def pending_ranges(con, plan_id, status="pending", limit=100):
+    return [dict(r) for r in con.execute(
+        "select * from scan_range where plan_id = ? and status = ? order by shard, range_id limit ?",
+        (plan_id, status, int(limit)),
+    ).fetchall()]
+
+
+def record_observation(con, range_id, tool, ok, input_sha256=None, output_sha256=None,
+                       failure_class=None, elapsed_ms=None, node=None):
+    con.execute(
+        """insert into observation
+           (range_id, tool, input_sha256, output_sha256, ok, failure_class,
+            elapsed_ms, node, recorded_at)
+           values (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+        (range_id, tool, input_sha256, output_sha256, 1 if ok else 0,
+         failure_class, elapsed_ms, node, now()),
+    )
+    con.commit()
+
+
+def observations(con, range_id=None, limit=200):
+    where = " where range_id = ?" if range_id else ""
+    args = [range_id, int(limit)] if range_id else [int(limit)]
+    return [dict(r) for r in con.execute(
+        "select * from observation%s order by id desc limit ?" % where, args,
+    ).fetchall()]
+
+
+def record_coverage(con, rows):
+    """rows: [{declaration, sha256, checker, range_id?}] — overlap is idempotent."""
+    con.executemany(
+        "insert or ignore into coverage (declaration, sha256, checker, range_id) values (?, ?, ?, ?)",
+        [(r["declaration"], r["sha256"], r["checker"], r.get("range_id")) for r in rows],
+    )
+    con.commit()
+
+
+def coverage_union(con, checker=None):
+    """Distinct declarations covered; overlapping chunks are never summed."""
+    where = " where checker = ?" if checker else ""
+    args = [checker] if checker else []
+    n = con.execute("select count(distinct declaration) from coverage%s" % where, args).fetchone()[0]
+    return int(n)
+
+
+def record_work_start(con, unit_id, sha256, node):
+    con.execute("insert or ignore into work_log values (?, ?, ?, ?)",
+                (unit_id, sha256, node, now()))
+    con.commit()
+
+
+def record_commit(con, unit_id, sha256, node, toolchain=None, platform=None):
+    """Idempotent commit gate. Returns False if this exact result was already committed."""
+    cur = con.execute(
+        "insert or ignore into commit_record values (?, ?, ?, ?, ?, ?)",
+        (unit_id, sha256, node, toolchain, platform, now()),
+    )
+    con.commit()
+    return cur.rowcount == 1
+
+
+def is_committed(con, unit_id, sha256):
+    return bool(con.execute(
+        "select 1 from commit_record where unit_id = ? and sha256 = ?",
+        (unit_id, sha256),
+    ).fetchone())
+
+
+def wasted_work(con):
+    """Work started after its (unit, sha) was already committed — must stay 0.
+
+    Uses insert order (rowid) rather than second-resolution timestamps so a
+    commit and a later start within the same second are still counted.
+    """
+    n = con.execute(
+        """select count(*) from work_log w
+           join commit_record c on c.unit_id = w.unit_id and c.sha256 = w.sha256
+           where w.rowid > c.rowid"""
+    ).fetchone()[0]
+    return int(n)
+
+
 def counts(con):
     w = con.execute("select count(*) from witness").fetchone()[0]
     m = con.execute("select count(*) from mirror").fetchone()[0]
@@ -602,6 +842,13 @@ def counts(con):
         "cold_artifacts": int(cold),
         "pinned_artifacts": int(pinned),
         "cold_bytes": int(cold_bytes),
+        "plans": int(con.execute("select count(*) from plan").fetchone()[0]),
+        "ranges_done": int(con.execute("select count(*) from scan_range where status = 'done'").fetchone()[0]),
+        "ranges_open": int(con.execute("select count(*) from scan_range where status != 'done'").fetchone()[0]),
+        "observations": int(con.execute("select count(*) from observation").fetchone()[0]),
+        "covered_declarations": coverage_union(con),
+        "commits": int(con.execute("select count(*) from commit_record").fetchone()[0]),
+        "wasted_work": wasted_work(con),
     }
 
 

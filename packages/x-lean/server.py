@@ -35,6 +35,7 @@ caller's checkout.
 """
 
 import argparse
+import collections
 import hashlib
 import json
 import os
@@ -353,21 +354,30 @@ def _graph(modules, witnesses, edges=None):
 
 
 def _ranks(graph):
-    """Longest-path rank from the roots. Returns (ranks, cycle_nodes)."""
+    """Longest-path rank from the roots. Returns (ranks, cycle_nodes). O(V + E).
+
+    An import not present in `graph` is never resolved, so any module that
+    depends on one stays in `cycle`, matching the original layer-by-layer rule.
+    """
+    indeg = {}
+    dependents = {m: [] for m in graph}
     rank = {m: 0 for m in graph}
-    # Kahn's algorithm, layer by layer. A node enters when all of its imports
-    # have a rank; the rank is one past the deepest import.
-    remaining = {m: set(imps) for m, imps in graph.items()}
-    done = set()
-    for _ in range(len(graph) + 1):
-        ready = [m for m, imps in remaining.items() if m not in done and not (imps - done)]
-        if not ready:
-            break
-        for m in ready:
-            if remaining[m]:
-                rank[m] = 1 + max(rank[i] for i in remaining[m])
-            done.add(m)
-    cycle = sorted(set(graph) - done)
+    for m, imps in graph.items():
+        internal = {i for i in imps if i in graph}
+        indeg[m] = len(internal) + (1 if len(internal) != len(imps) else 0)
+        for i in internal:
+            dependents[i].append(m)
+    queue = collections.deque(sorted(m for m, d in indeg.items() if d == 0))
+    resolved = set()
+    while queue:
+        m = queue.popleft()
+        resolved.add(m)
+        for child in dependents[m]:
+            rank[child] = max(rank[child], rank[m] + 1)
+            indeg[child] -= 1
+            if indeg[child] == 0:
+                queue.append(child)
+    cycle = sorted(set(graph) - resolved)
     return rank, cycle
 
 
@@ -1571,20 +1581,27 @@ def shard(args):
     blocked = {b["module"] for s in shards for b in s["boundary"] if b["status"] == "virtual"}
     hypothetical = {b["module"] for s in shards for b in s["boundary"] if b["status"] == "shim"}
     copy = {b["module"] for s in shards for b in s["boundary"] if b["status"] == "witnessed"}
-    changed = True
-    while changed:
-        changed = False
-        for p in raw:
-            module = p["module"]
-            if module in blocked or module in hypothetical:
+    # Queue propagation instead of rescanning every pointer on each change: O(V + E).
+    # Blocked dominates hypothetical, matching the import-precedence rule above.
+    blocked = set(blocked)
+    hypothetical = set(hypothetical)
+    dependents = collections.defaultdict(list)
+    for p in raw:
+        for imp in p["imports"]:
+            dependents[imp["module"]].append(p["module"])
+    queue = collections.deque([(m, "blocked") for m in blocked]
+                              + [(m, "hypothetical") for m in hypothetical if m not in blocked])
+    while queue:
+        src, kind = queue.popleft()
+        for dst in dependents[src]:
+            if dst in blocked or (kind == "hypothetical" and dst in hypothetical):
                 continue
-            imports = {imp["module"] for imp in p["imports"]}
-            if imports & blocked:
-                blocked.add(module)
-                changed = True
-            elif imports & hypothetical:
-                hypothetical.add(module)
-                changed = True
+            if kind == "blocked":
+                blocked.add(dst)
+                queue.append((dst, "blocked"))
+            else:
+                hypothetical.add(dst)
+                queue.append((dst, "hypothetical"))
     for s in shards:
         s["modules"].sort()
         s["external"] = sorted(set(s["external"]))

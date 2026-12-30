@@ -35,6 +35,8 @@
   ],
   "ledger": "mirror_store.py",
   "scripts": [
+    "coordinator.py",
+    "runner.py",
     "scripts/mirror_pair.py",
     "scripts/stream_pair.py"
   ],
@@ -43,7 +45,10 @@
     "tests/test_server.py",
     "tests/test_mirror_store.py",
     "tests/test_two_core_mirror.py",
-    "tests/test_mathlib_mirror.py"
+    "tests/test_mathlib_mirror.py",
+    "tests/test_scan_ledger.py",
+    "tests/test_coordinator.py",
+    "tests/test_runner.py"
   ],
   "isotopes": [
     "isotopes/lean-build.isotopes.json"
