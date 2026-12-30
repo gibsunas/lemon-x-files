@@ -26,6 +26,71 @@ import urllib.request
 NAME_RE = re.compile(r'"name"\s*:\s*"([^"]+)"')
 
 
+DEFAULT_LAYER_RULES = (
+    ("core", ("Init.", "Lean.")),
+    ("mathlib", ("Mathlib.",)),
+    ("results", ("Results.", "Challenge.")),
+)
+
+
+def index_layers(export, rules=DEFAULT_LAYER_RULES, target_names=None):
+    """Stream an export once and compute cumulative prefix boundaries per layer.
+
+    A Lean ndjson export is in dependency order, so a prefix through any layer
+    boundary is itself a valid export. Returns cumulative layers whose end_line
+    can be used directly as frame/chunk boundaries.
+    """
+    targets = set(target_names or ())
+    last, first, end_decls, counts = {}, {}, {}, {}
+    total_lines, decls = 0, 0
+    with open(export, "r", encoding="utf-8", errors="replace") as fh:
+        for lineno, line in enumerate(fh, 1):
+            total_lines = lineno
+            m = NAME_RE.search(line[:4096])
+            if not m:
+                continue
+            name = m.group(1)
+            decls += 1
+            if name in targets:
+                layer = "results"
+            else:
+                layer = "other"
+                for label, prefixes in rules:
+                    if name.startswith(prefixes):
+                        layer = label
+                        break
+            if lineno >= last.get(layer, 0):
+                last[layer], end_decls[layer] = lineno, decls
+            first.setdefault(layer, lineno)
+            counts[layer] = counts.get(layer, 0) + 1
+    layers, end, cum = [], 0, 0
+    for label, _ in rules:
+        if label not in last:
+            continue
+        end = max(end, last[label])
+        cum = max(cum, end_decls[label])
+        layers.append({
+            "layer": label, "end_line": end,
+            "cumulative_declarations": cum,
+            "layer_declarations": counts[label],
+            "first_line": first[label], "last_declaration_line": last[label],
+        })
+    if "other" in last:
+        end = max(end, last["other"])
+        cum = max(cum, end_decls["other"])
+        layers.append({"layer": "other", "end_line": end,
+                       "cumulative_declarations": cum,
+                       "layer_declarations": counts["other"],
+                       "first_line": first["other"],
+                       "last_declaration_line": last["other"]})
+    layers.append({"layer": "full", "end_line": total_lines,
+                   "cumulative_declarations": decls,
+                   "layer_declarations": 0, "first_line": 1,
+                   "last_declaration_line": last.get("results", total_lines)})
+    return {"layers": layers, "total_lines": total_lines,
+            "total_declarations": decls, "counts": counts}
+
+
 def _sha256_file(path):
     h = hashlib.sha256()
     with open(path, "rb") as fh:
@@ -140,44 +205,59 @@ def extract_frame(source, entry, out_path, allow_full_download=False):
 
 def build_chunks(export, out_dir, max_lines, base_lines, batch_lines,
                  checker="con-ron", toolchain="4.37.0-rc2", platform=None,
-                 frames=True):
+                 frames=True, boundaries=None, layer_names=None):
     """Stream an export once into base + batch files, then assemble chunk files.
 
-    `max_lines` must be >= base_lines + batch_lines (the measured arena ceiling).
-    Returns a manifest with descriptors for every chunk.
+    Either fixed `base_lines`/`batch_lines` slicing, or `boundaries`: cumulative
+    prefix end-lines from `index_layers`, giving layer-aligned chunks.
+    `max_lines` is the measured per-checker arena ceiling.
     """
-    if batch_lines < 1 or base_lines < 0 or max_lines < base_lines + batch_lines:
-        raise ValueError("max_lines must be >= base_lines + batch_lines")
     export = pathlib.Path(export)
     out_dir = pathlib.Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     base_path = out_dir / "base.ndjson"
     batch_paths = []
+    if boundaries is not None:
+        slice_ends = list(boundaries)
+        if not slice_ends or any(b <= 0 for b in slice_ends):
+            raise ValueError("boundaries must be positive cumulative line numbers")
+        if any(a >= b for a, b in zip(slice_ends, slice_ends[1:])):
+            raise ValueError("boundaries must be strictly increasing")
+        if any(b > max_lines for b in slice_ends):
+            raise ValueError("a layer prefix exceeds max_lines=%d" % max_lines)
+    else:
+        if batch_lines < 1 or base_lines < 0 or max_lines < base_lines + batch_lines:
+            raise ValueError("max_lines must be >= base_lines + batch_lines")
+        slice_ends = []
+
+    def boundary_at(i):
+        if boundaries is not None:
+            return boundaries[i - 1] if i - 1 < len(boundaries) else float("inf")
+        return base_lines + (i - 1) * batch_lines
 
     # Single streaming pass over the whole export.
     with open(export, "r", encoding="utf-8", errors="replace") as fh:
-        with open(base_path, "w", encoding="utf-8") as base_out:
-            for _ in range(base_lines):
-                line = fh.readline()
-                if not line:
-                    break
-                base_out.write(line)
-        batch_no, written = 0, 0
-        batch_out = None
-        for line in fh:
-            if batch_out is None:
-                batch_path = out_dir / ("batch_%04d.ndjson" % batch_no)
-                batch_out = open(batch_path, "w", encoding="utf-8")
-                batch_paths.append(batch_path)
-            batch_out.write(line)
-            written += 1
-            if written >= batch_lines:
+        base_out = open(base_path, "w", encoding="utf-8")
+        batch_out, batch_no = None, 0
+        base_end = boundary_at(1)
+        try:
+            for lineno, line in enumerate(fh, 1):
+                if lineno <= base_end:
+                    base_out.write(line)
+                    continue
+                if batch_out is None:
+                    batch_path = out_dir / ("batch_%04d.ndjson" % batch_no)
+                    batch_out = open(batch_path, "w", encoding="utf-8")
+                    batch_paths.append(batch_path)
+                batch_out.write(line)
+                if lineno >= boundary_at(batch_no + 2):
+                    batch_out.close()
+                    batch_out = None
+                    batch_no += 1
+        finally:
+            base_out.close()
+            if batch_out is not None:
                 batch_out.close()
-                batch_out = None
-                written = 0
-                batch_no += 1
-        if batch_out is not None:
-            batch_out.close()
 
     base_sha, base_count = sha256_file(base_path)
     base_decls = declarations_in(base_path)
@@ -185,23 +265,27 @@ def build_chunks(export, out_dir, max_lines, base_lines, batch_lines,
     frames_out = open(frames_path, "wb") if frames else None
     frame_entries = []
 
-    def add_frame(key, path, sha, lines, line_start, line_end):
+    def add_frame(key, path, sha, lines, line_start, line_end, layer=None):
         meta = {"key": key, "path": str(path), "uncompressed_sha256": sha,
-                "lines": lines, "line_start": line_start, "line_end": line_end}
+                "lines": lines, "line_start": line_start, "line_end": line_end,
+                "layer": layer}
         if frames_out is not None:
             meta.update(_append_frame(path, frames_out))
         frame_entries.append(meta)
         return meta
 
-    base_frame = add_frame("base", base_path, base_sha, base_count, 1, base_count)
+    base_layer = layer_names[0] if layer_names else None
+    base_frame = add_frame("base", base_path, base_sha, base_count, 1, base_count, base_layer)
     chunks = []
     line_cursor = base_count
     for idx, batch_path in enumerate(batch_paths):
         batch_sha, batch_count = sha256_file(batch_path)
         batch_decls = declarations_in(batch_path)
+        batch_layer = (layer_names[idx + 1] if layer_names and idx + 1 < len(layer_names)
+                       else None)
         # base + batch are consecutive slices of the upstream export.
         batch_frame = add_frame("batch_%04d" % idx, batch_path, batch_sha, batch_count,
-                                line_cursor + 1, line_cursor + batch_count)
+                                line_cursor + 1, line_cursor + batch_count, batch_layer)
         line_cursor += batch_count
         chunk_path = out_dir / ("chunk_%04d.ndjson" % idx)
         _copy_reflink_or_stream(base_path, chunk_path)
@@ -226,14 +310,30 @@ def build_chunks(export, out_dir, max_lines, base_lines, batch_lines,
             "toolchain": toolchain,
             "platform": platform,
             "declarations": base_decls + batch_decls,
+            "layer": (layer_names[idx + 1] if layer_names and idx + 1 < len(layer_names)
+                      else None),
+            "layer_end_line": batch_frame["line_end"],
+        })
+    if boundaries is not None:
+        chunks.insert(0, {
+            "chunk_id": "chunk_base",
+            "path": str(base_path), "sha256": base_sha, "lines": base_count,
+            "line_start": 1, "line_end": base_count,
+            "base_sha256": base_sha, "base_lines": base_count,
+            "batch_path": None, "base_frame": base_frame["key"],
+            "batch_frame": None, "checker": checker, "toolchain": toolchain,
+            "platform": platform, "declarations": base_decls,
+            "layer": base_layer, "layer_end_line": base_count,
         })
     if frames_out is not None:
         frames_out.close()
     return {
         "source": str(export),
         "base": {"path": str(base_path), "sha256": base_sha, "lines": base_count,
-                 "declarations": base_decls, "frame": base_frame["key"]},
+                 "declarations": base_decls, "frame": base_frame["key"],
+                 "layer": layer_names[0] if layer_names else None},
         "max_lines": max_lines,
+        "layers": layer_names,
         "chunks": chunks,
         "frames": {
             "path": str(frames_path),

@@ -163,5 +163,38 @@ class PrefetchTest(unittest.TestCase):
             self.assertNotIn("base", {e["key"] for e in plan["ranges"]})
 
 
+    def test_layer_index_and_layer_aligned_chunks(self):
+        layered = self.root / "layered.ndjson"
+        names = (["Init.a%d" % i for i in range(3)]
+                 + ["Mathlib.b%d" % i for i in range(4)]
+                 + ["Results.c%d" % i for i in range(3)])
+        layered.write_text("".join(json.dumps({"name": n}) + "\n" for n in names))
+        idx = chunker.index_layers(layered)
+        ends = [l["end_line"] for l in idx["layers"]]
+        self.assertEqual(ends, [3, 7, 10, 10])
+        self.assertEqual(idx["total_declarations"], 10)
+        self.assertEqual(idx["layers"][-1]["cumulative_declarations"], 10)
+        man = chunker.build_chunks(
+            layered, self.root / "layer_chunks", max_lines=10,
+            base_lines=0, batch_lines=0,
+            boundaries=[3, 7, 10], layer_names=["core", "mathlib", "results"],
+        )
+        self.assertEqual([c["line_end"] for c in man["chunks"]], [3, 7, 10])
+        self.assertEqual([c["layer"] for c in man["chunks"]], ["core", "mathlib", "results"])
+        self.assertEqual(man["base"]["layer"], "core")
+        self.assertEqual(man["chunks"][0]["chunk_id"], "chunk_base")
+        self.assertIsNone(man["chunks"][0]["batch_frame"])
+        # Concatenated decoded frames reproduce the upstream export exactly.
+        joined = b"".join(chunker.frame_bytes(man["frames"]["path"],
+                                             e["byte_start"], e["byte_end"])
+                          for e in man["frames"]["entries"])
+        decoded = subprocess.run(["zstd", "-d", "-q", "-c"], input=joined,
+                                 capture_output=True, check=True).stdout
+        self.assertEqual(decoded, layered.read_bytes())
+        with self.assertRaises(ValueError):
+            chunker.build_chunks(layered, self.root / "too_big", max_lines=6,
+                                 base_lines=0, batch_lines=0, boundaries=[3, 7, 10])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

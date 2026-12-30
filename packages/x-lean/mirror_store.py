@@ -210,6 +210,7 @@ create table if not exists cache_index (
   goal_packet_sha   text not null,
   key               text not null,
   chunk_id          text,
+  layer             text,
   sha256            text not null,
   frame_sha256      text,
   byte_start        integer,
@@ -843,10 +844,10 @@ def record_cache_index(con, goal_packet_sha, entries):
                  line_start?, line_end?, size?, path?, state?}]"""
     con.executemany(
         """insert or ignore into cache_index
-           (goal_packet_sha, key, chunk_id, sha256, frame_sha256, byte_start,
+           (goal_packet_sha, key, chunk_id, layer, sha256, frame_sha256, byte_start,
             byte_end, line_start, line_end, lines, size, path, state)
-           values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-        [(goal_packet_sha, e["key"], e.get("chunk_id"),
+           values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+        [(goal_packet_sha, e["key"], e.get("chunk_id"), e.get("layer"),
           e.get("sha256") or e["uncompressed_sha256"],
           e.get("frame_sha256"), e.get("byte_start"), e.get("byte_end"),
           e.get("line_start"), e.get("line_end"), e.get("lines"),

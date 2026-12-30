@@ -65,10 +65,11 @@ def main(argv=None):
             dest = work / (chunk_id + ".ndjson")
             if not (dest.is_file() and chunker.sha256_file(dest)[0] == desc["sha256"]):
                 chunker._copy_reflink_or_stream(base, dest)
-                batch = work / (desc["batch_frame"] + ".ndjson")
-                with open(batch, "rb") as a, open(dest, "ab") as b:
-                    import shutil
-                    shutil.copyfileobj(a, b, 1 << 20)
+                if desc.get("batch_frame"):
+                    batch = work / (desc["batch_frame"] + ".ndjson")
+                    with open(batch, "rb") as a, open(dest, "ab") as b:
+                        import shutil
+                        shutil.copyfileobj(a, b, 1 << 20)
             sha, lines = chunker.sha256_file(dest)
             if sha != desc["sha256"] or lines != desc["lines"]:
                 raise SystemExit("reassembled chunk %s failed hash/line check" % chunk_id)
