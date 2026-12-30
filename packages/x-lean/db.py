@@ -82,14 +82,16 @@ class SqliteDB:
 
 
 class PgDB:
-    """Thin psycopg2 wrapper exposing the sqlite3 subset used by x-lean."""
+    """Thin psycopg3 / psycopg2 wrapper exposing the sqlite3 subset used by x-lean."""
 
     backend = "postgres"
 
-    def __init__(self, raw):
-        import psycopg2.extras  # optional dependency; only needed for Postgres
+    def __init__(self, raw, cur=None):
+        if cur is None:
+            import psycopg2.extras  # optional dependency; only needed for Postgres
+            cur = raw.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
         self.raw = raw
-        self._cur = raw.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+        self._cur = cur
 
     def execute(self, sql, params=()):
         stmt = translate(sql, "postgres")
@@ -111,13 +113,25 @@ class PgDB:
         self.raw.close()
 
 
+def _connect_pg(dsn):
+    """Prefer psycopg3 (psycopg[binary]), fall back to psycopg2."""
+    try:
+        import psycopg
+        from psycopg.rows import dict_row
+        raw = psycopg.connect(dsn)
+        return PgDB(raw, raw.cursor(row_factory=dict_row))
+    except ImportError:
+        import psycopg2
+        import psycopg2.extras
+        raw = psycopg2.connect(dsn)
+        return PgDB(raw, raw.cursor(cursor_factory=psycopg2.extras.RealDictCursor))
+
+
 def connect(dsn):
     """SQLite path, or a Postgres DSN (postgres://… / postgresql://… / dbname=…)."""
     text = str(dsn)
     if text.startswith(("postgres://", "postgresql://")) or text.startswith("dbname="):
-        import psycopg2
-        raw = psycopg2.connect(text)
-        db = PgDB(raw)
+        db = _connect_pg(text)
         db.execute(PG_SCHEMA)
         db.commit()
         return db

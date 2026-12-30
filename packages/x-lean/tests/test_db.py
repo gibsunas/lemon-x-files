@@ -35,7 +35,7 @@ class FakeRaw:
     def __init__(self):
         self.log = []
 
-    def cursor(self, cursor_factory=None):
+    def cursor(self, cursor_factory=None, **kwargs):
         return FakeCursor(self.log)
 
     def commit(self):
@@ -94,6 +94,31 @@ class DbTest(unittest.TestCase):
             self.assertTrue(any("bigserial primary key" in s for s, _ in raw.log))
             self.assertTrue(any("on conflict do nothing" in s for s, _ in raw.log))
             self.assertTrue(any(s == "commit" for s, _ in raw.log))
+            con.close()
+        finally:
+            for k, v in old.items():
+                if v is None:
+                    sys.modules.pop(k, None)
+                else:
+                    sys.modules[k] = v
+
+    def test_pg_adapter_supports_psycopg3(self):
+        fake = types.ModuleType("psycopg")
+        rows = types.ModuleType("psycopg.rows")
+        rows.dict_row = object
+        fake.rows = rows
+        raw = FakeRaw()
+        fake.connect = lambda dsn: raw
+        old = {k: sys.modules.get(k) for k in ("psycopg", "psycopg.rows", "psycopg2")}
+        sys.modules["psycopg"] = fake
+        sys.modules["psycopg.rows"] = rows
+        sys.modules.pop("psycopg2", None)
+        try:
+            con = db.connect("postgresql://user@localhost/xlean")
+            self.assertEqual(con.backend, "postgres")
+            con.execute("insert or ignore into commit_record values (?, ?, ?)", ("u", "s", "n"))
+            con.commit()
+            self.assertTrue(any("on conflict do nothing" in s for s, _ in raw.log))
             con.close()
         finally:
             for k, v in old.items():
