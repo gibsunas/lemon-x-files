@@ -42,7 +42,9 @@
     "prefetch.py",
     "checker_executor.py",
     "scripts/mirror_pair.py",
-    "scripts/stream_pair.py"
+    "scripts/stream_pair.py",
+    "scripts/cache-restore.py",
+    "scripts/handshake30.py"
   ],
   "evidence": "evidence",
   "tests": [
